@@ -1,0 +1,45 @@
+/home/ali_burak/Projects/CMP672/src/agents_in_the_wild/pilot/validate.py:163: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+  v = sample["verdict"].fillna("").astype(str).str.strip().str.lower()
+{
+ "precision": {
+  "sample_size": 30,
+  "agent": 0,
+  "not_agent": 0,
+  "unclear": 0,
+  "missing_verdicts": 30,
+  "invalid_verdicts": [],
+  "status": "pending manual verdicts",
+  "precision": null,
+  "ci95": null,
+  "n": 0
+ },
+ "crosscheck": {
+  "n": 50,
+  "n_apr": 25,
+  "n_hpr": 25,
+  "api_errors": 0,
+  "leakage_share_safe": 0.04,
+  "leakage_share_naive": 0.12,
+  "missing_share_safe": 0.02,
+  "missing_share_naive": 0.06,
+  "exact_match_share_safe": 0.94,
+  "api_list_capped": 0,
+  "state_closed_share": 1.0,
+  "merged_proxy_agreement": 0.84,
+  "merged_proxy_true_pos": 27,
+  "merged_proxy_false_pos": 0,
+  "merged_proxy_false_neg": 8,
+  "merged_proxy_false_neg_non_default_base": 7,
+  "naive_missing_merge_parent": 3,
+  "naive_missing_n": 3,
+  "in_window_share_git": 1.0,
+  "in_window_share_api": 0.98,
+  "window_agreement": 0.98,
+  "median_created_minus_first_commit_days": 0.0,
+  "draft_share": 0.12,
+  "base_not_default_share": 0.14,
+  "pr_level_marker_missed": 1,
+  "pr_level_marker_missed_hpr": 1,
+  "pr_level_marker_missed_mixed": 0
+ }
+}
