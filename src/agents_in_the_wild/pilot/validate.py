@@ -261,6 +261,27 @@ def crosscheck(prs: pd.DataFrame, git_prs: dict, default_branches: dict) -> pd.D
     return pd.DataFrame(rows)
 
 
+def crosscheck_sample(apr: pd.DataFrame, hpr: pd.DataFrame) -> pd.DataFrame:
+    """LEAKAGE_SAMPLE/2 APRs and HPRs, frozen in crosscheck_sample.csv once drawn.
+
+    A later rule change must not redraw the whole sample: PRs keep their place while they keep their label;
+    only PRs that changed label are replaced, by the next PRs of the seeded order.
+    """
+    path, half = VAL / "crosscheck_sample.csv", config.LEAKAGE_SAMPLE // 2
+    frozen = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["pr_url", "label"])
+    parts = []
+    for label, pop in (("apr", apr), ("hpr", hpr)):
+        keep = pop[pop["pr_url"].isin(frozen.loc[frozen["label"] == label, "pr_url"])]
+        if frozen.empty:
+            keep = pop.sample(n=min(half, len(pop)), random_state=config.SEED)
+        order = pop.sample(frac=1, random_state=config.SEED)
+        extra = order[~order["pr_url"].isin(frozen["pr_url"]) & ~order["pr_url"].isin(keep["pr_url"])]
+        parts.append(pd.concat([keep, extra.head(max(0, half - len(keep)))]).assign(label=label))
+    cross = pd.concat(parts)
+    cross[["pr_url", "label"]].to_csv(path, index=False)
+    return cross
+
+
 def share(s: pd.Series) -> float | None:
     s = s.dropna()
     return round(float(s.mean()), 4) if len(s) else None
@@ -473,13 +494,7 @@ def main() -> None:
     apr = ins[ins["label"] == "apr"]
     hpr = ins[ins["label"] == "hpr"]
     mixed_sugg = ins[(ins["label"] == "mixed") & (ins["mixed_subtype"] == "copilot_review_suggestion")]
-    half = config.LEAKAGE_SAMPLE // 2
-    cross = pd.concat(
-        [
-            apr.sample(n=min(half, len(apr)), random_state=config.SEED),
-            hpr.sample(n=min(half, len(hpr)), random_state=config.SEED),
-        ]
-    )
+    cross = crosscheck_sample(apr, hpr)
     need = {(r.repo, r.number) for df in (apr, mixed_sugg, cross) for r in df.itertuples()}
     git_prs = load_git_prs(need)
 
