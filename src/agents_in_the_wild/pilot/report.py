@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 
 import pandas as pd
 
@@ -51,6 +52,19 @@ def build_summary() -> dict:
     every25 = curve[(curve["repos_inspected"] % 25 == 0) | (curve.index == len(curve) - 1)]
     status_counts = {k: int(v) for k, v in log["status"].value_counts().items()}
     prec_done = bool(prec and prec.get("status") == "complete")
+    apr_per_repo = ins[lab == "apr"].groupby("repo").size().sort_values(ascending=False)
+    elig = summ[summ["eligible"]]
+    has_apr = len(apr_per_repo) > 0
+    concentration = {
+        "repos_with_apr": len(apr_per_repo),
+        "top_repo": apr_per_repo.index[0] if has_apr else None,
+        "top_repo_apr": int(apr_per_repo.iloc[0]) if has_apr else 0,
+        "top_repo_share": round(float(apr_per_repo.iloc[0] / apr_per_repo.sum()), 4) if has_apr else None,
+        "top10_share": round(float(apr_per_repo.head(10).sum() / apr_per_repo.sum()), 4) if has_apr else None,
+        "apr_excluding_top_repo": int(apr_per_repo.iloc[1:].sum()),
+        "eligible_median_apr": float(elig["apr"].median()) if len(elig) else None,
+        "eligible_median_hpr": float(elig["hpr"].median()) if len(elig) else None,
+    }
 
     return {
         "run": {
@@ -118,6 +132,7 @@ def build_summary() -> dict:
             "apr_by_agent": {
                 r.agent_tool: int(r.apr) for r in by_agent[by_agent["threshold"] == th].itertuples()
             },
+            "apr_concentration": concentration,
         },
         "eligibility": {
             "repos_inspected": len(summ),
@@ -204,7 +219,7 @@ def plot_curve(curve: pd.DataFrame, s: dict) -> None:
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color(grid)
     ax.tick_params(colors=ink2, labelsize=8, length=0)
-    ax.set_xlim(0, max(1, int(last["repos_inspected"])))
+    ax.set_xlim(0, max(1, int(last["repos_inspected"])) * 1.02)
     ax.set_ylim(0, max(1, int(last["eligible_so_far"])) * 1.15)
     fig.tight_layout()
     out = R / "figures" / "eligibility_curve.png"
@@ -225,9 +240,14 @@ def write_report(s: dict) -> None:
     )
     ci = v["apr_precision_ci95"]
     prec_ci = f"{pct(ci[0])}–{pct(ci[1])}" if ci else NA
+    prec_phrase = (
+        f"{pct(v['apr_precision'])} precision"
+        if v["apr_precision"] is not None
+        else "precision: pending manual verdicts"
+    )
     slide2 = (
-        f"Git Pilot: {p['apr_build_ci']} agent PRs & {p['hpr_build_ci']} human PRs across {e['eligible']} "
-        f"eligible repos ({prec_txt} precision)."
+        f"Git Pilot: {p['apr_build_ci']:,} agent PRs & {p['hpr_build_ci']:,} human PRs across {e['eligible']} "
+        f"eligible repos ({prec_phrase})."
     )
     slide13 = (
         f"{e['eligible']} repos in the first {e['repos_inspected']} inspected already meet the "
@@ -349,6 +369,15 @@ at collection time, so the count differs from the slide's 1,269; the filters wer
 Mixed PRs whose only agent trace is an accepted Copilot review suggestion: {p["mixed_copilot_suggestion"]}.
 APR basis: {", ".join(f"{k} {n}" for k, n in p["apr_by_basis"].items()) or NA}.
 
+### APR concentration
+
+APRs come from {p["apr_concentration"]["repos_with_apr"]} repositories but are highly concentrated:
+`{p["apr_concentration"]["top_repo"]}` alone contributes {p["apr_concentration"]["top_repo_apr"]:,} APRs
+({pct(p["apr_concentration"]["top_repo_share"])}), the ten largest contributors {pct(p["apr_concentration"]["top10_share"])}.
+Without the largest contributor there are {p["apr_concentration"]["apr_excluding_top_repo"]:,} APRs. In eligible repositories the median
+is {p["apr_concentration"]["eligible_median_apr"]:g} APRs and {p["apr_concentration"]["eligible_median_hpr"]:g} HPRs per repository.
+The final study should cap or weight per-repository contributions.
+
 ### APR by agent
 
 {md_table(agent_tbl) if len(agent_tbl) else NA}
@@ -374,9 +403,9 @@ APR basis: {", ".join(f"{k} {n}" for k, n in p["apr_by_basis"].items()) or NA}.
 
 | Variant | Value |
 |---|---|
-| APR under `{alt}` | {p[f"apr_build_ci_{alt}"]} (HPR {p[f"hpr_build_ci_{alt}"]}); eligible repos {e[f"eligible_{alt}"]} |
+| APR under `{alt}` | {p[f"apr_build_ci_{alt}"]:,} (HPR {p[f"hpr_build_ci_{alt}"]:,}); eligible repos {e[f"eligible_{alt}"]} |
 | HPRs with a weak (name-only) agent marker | {p["hpr_with_weak_marker"]} |
-| PRs qualifying only through extension patterns | {p["extension_only"]} (APR {p["extension_only_apr"]}, HPR {p["extension_only_hpr"]}) |
+| PRs qualifying only through extension patterns | {p["extension_only"]:,} (APR {p["extension_only_apr"]}, HPR {p["extension_only_hpr"]}) |
 | Review-assistant PRs (not counted as APR) | {p["review_assistant"]} |
 | PRs whose own range reaches the shallow history limit | APR {p["apr_truncated_history"]}, HPR {p["hpr_truncated_history"]} |
 
@@ -396,8 +425,9 @@ the final sample is collected through the API.
 3. **Commit range:** for PRs already reachable from the default branch (merge commits), the target-branch state
    just before the merge replaces the current default-branch tip, and branch tips or earlier PR heads that
    contain the PR head are not excluded (open question Q6).
-4. **Review assistants** (CodeRabbit, Sourcery, DeepSource, Qodo, Sentry Seer, Gemini Code Assist) are
-   counted separately, not as APR (Q2, Q3).
+4. **Review assistants** (CodeRabbit, Sourcery, DeepSource, Qodo, Sentry Seer, cubic, Gemini Code Assist,
+   Copilot code review) are counted separately, not as APR (Q2, Q3, Q7); commits co-authored by the Copilot
+   code-review identity count as accepted review suggestions, not only `Apply suggestion…` commits (Q7).
 5. **Agent accounts** are strong markers only in their noreply-e-mail or `[bot]` forms; one-word logins only
    as `[bot]` (Q4). E-mails match exactly, not as substrings.
 6. **Build/CI patterns** include small extensions (`.yaml` variants, `gradlew`, `mvnw.cmd`), reported separately.
@@ -411,11 +441,16 @@ To assess feasibility before the full API-based collection, we ran a git-only pi
 {f["listed"]:,} repositories in the Agent Mining Repository's list of projects with agent traces (commit
 `{config.AGENT_MINING_COMMIT}`), {f["reachable"]:,} were still reachable, and {f["java_go_selected"]:,}
 ({f["selected_java"]:,} Java, {f["selected_go"]:,} Go) met our selection criteria (primary language Java or Go,
-not a fork, not archived, at least {config.MIN_STARS} stars). We inspected {e["repos_inspected"]} of them, drawn as a
+not a fork, not archived, at least {config.MIN_STARS} stars). We attempted {sc["repos_attempted"]} of them, drawn as a
 seeded random sample (seed {config.SEED}) rather than the first ones in list order, and reconstructed every
-pull request from its `refs/pull/*/head` ref. Within the study window, we identified {p["apr_build_ci"]}
-agent-authored and {p["hpr_build_ci"]} human-authored build/CI pull requests; {e["eligible"]} of the
-{e["repos_inspected"]} inspected repositories already contain at least {config.MIN_APR} of each.
+pull request from its `refs/pull/*/head` ref; {sc["repos_ok"]} repositories were scanned completely
+({sc["repos_failed"]} exceeded the time limit). Within the study window, we identified {p["apr_build_ci"]:,}
+agent-authored and {p["hpr_build_ci"]:,} human-authored build/CI pull requests; {e["eligible"]} of the
+{e["repos_inspected"]} scanned repositories already contain at least {config.MIN_APR} of each. Agent-authored pull
+requests are, however, highly concentrated: one repository (`{p["apr_concentration"]["top_repo"]}`) contributes
+{pct(p["apr_concentration"]["top_repo_share"])} of them, and the median eligible repository has
+{p["apr_concentration"]["eligible_median_apr"]:g} agent-authored and {p["apr_concentration"]["eligible_median_hpr"]:g}
+human-authored build/CI pull requests, so the main study must limit per-repository contributions.
 {precision_sentence(v)} The pilot exposed two pitfalls. First, deriving a pull request's commits as its head
 minus the current default branch leaks commits of earlier squash-merged pull requests and long-lived branches
 ({pct(v["leakage_share_naive"])} of a cross-checked sample of {cc.get("n", NA)} pull requests, versus
@@ -441,12 +476,47 @@ def precision_sentence(v: dict) -> str:
     )
 
 
+def unexplained_numbers(summary: dict, md: str) -> list[str]:
+    """Numbers in the report that do not occur in the summary (labels such as T04, slide numbers, list
+    markers and the slide's original 1,269 are ignored)."""
+    vals: set[str] = set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                walk(k)
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif isinstance(x, bool) or x is None:
+            return
+        elif isinstance(x, int | float):
+            vals.update({str(x), f"{x:g}"} | ({f"{x * 100:.1f}"} if isinstance(x, float) else set()))
+        elif isinstance(x, str):
+            vals.update(re.findall(r"\d+", x))
+
+    walk(summary)
+    text = re.sub(r"`[^`]*`", "", md)
+    text = re.sub(
+        r"\bT0\d\b|\bQ\d+\b|[Ss]lides? [\d, ]+|^\| [\d, ]+ \||^\d+\. |1,269|≥\d+%|\[X\]",
+        " ",
+        text,
+        flags=re.M,
+    )
+    nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return sorted(nums - vals, key=float)
+
+
 def main() -> None:
     (R / "figures").mkdir(parents=True, exist_ok=True)
     s = build_summary()
     (R / "pilot_summary.json").write_text(json.dumps(s, indent=2, default=str) + "\n", encoding="utf-8")
     plot_curve(pd.read_csv(P / "eligibility_curve.csv"), s)
     write_report(s)
+    missing = unexplained_numbers(s, (R / "pilot_report.md").read_text(encoding="utf-8"))
+    if missing:
+        raise SystemExit(f"numbers in pilot_report.md missing from pilot_summary.json: {missing}")
     print(json.dumps({k: s[k] for k in ("funnel", "scan", "eligibility")}, indent=1, default=str)[:2500])
     print(json.dumps({k: v for k, v in s["prs"].items() if not isinstance(v, dict)}, indent=1))
 
