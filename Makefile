@@ -3,7 +3,7 @@ PY := uv run python
 AGENT_MINING_URL := https://github.com/labri-progress/agent-mining
 AGENT_MINING_COMMIT := 7641d3a
 
-.PHONY: help setup external check test lint pilot-markers
+.PHONY: help setup external check test lint pilot-markers pilot-select
 
 help:  ## Show available targets
 	@grep -E '^[a-z_-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -27,3 +27,6 @@ lint:  ## Lint and check formatting
 
 pilot-markers:  ## T03: write reports/pilot/marker_table.csv
 	$(PY) -m agents_in_the_wild.pilot.marker_table
+
+pilot-select:  ## T02: repository metadata (GraphQL) -> funnel, java_go_repos.csv, pilot_order.csv
+	$(PY) -m agents_in_the_wild.pilot.select_repos
