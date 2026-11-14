@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "matplotlib>=3.11.2",
+    "openpyxl>=3.1.5",
     "pandas>=3.1",
 ]
 
@@ -34,3 +35,4 @@ select = ["E", "F", "I", "B", "UP"]
 # report generators contain long Markdown prose templates
 "src/agents_in_the_wild/pilot/validate.py" = ["E501"]
 "src/agents_in_the_wild/pilot/report.py" = ["E501"]
+"src/agents_in_the_wild/pilot/verdict_sheets.py" = ["E501"]

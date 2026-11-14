@@ -3,7 +3,7 @@ PY := uv run python
 AGENT_MINING_URL := https://github.com/labri-progress/agent-mining
 AGENT_MINING_COMMIT := 7641d3a
 
-.PHONY: help setup external check test lint pilot-markers pilot-select pilot-scan pilot-inspect pilot-classify pilot-validate pilot-report pilot
+.PHONY: help setup external check test lint pilot-markers pilot-select pilot-scan pilot-inspect pilot-classify pilot-validate pilot-verdicts pilot-report pilot
 
 help:  ## Show available targets
 	@grep -E '^[a-z_-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ pilot-classify:  ## T05: classify PRs, repo summary, eligibility curve
 
 pilot-validate:  ## T06: validation samples, git-vs-API cross-check, precision
 	$(PY) -m agents_in_the_wild.pilot.validate
+
+pilot-verdicts:  ## T06: (re)create the Excel verdict sheets if missing (never overwrites)
+	$(PY) -m agents_in_the_wild.pilot.verdict_sheets export
 
 pilot-report:  ## T07: pilot_summary.json, pilot_report.md, figure, paper paragraph
 	$(PY) -m agents_in_the_wild.pilot.report

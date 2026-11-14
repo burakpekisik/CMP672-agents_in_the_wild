@@ -8,6 +8,8 @@ contourpy==1.4.0 ; python_full_version >= '3.12'
     # via matplotlib
 cycler==0.12.1
     # via matplotlib
+et-xmlfile==2.0.0
+    # via openpyxl
 fonttools==4.68.0
     # via matplotlib
 iniconfig==2.3.1
@@ -26,6 +28,8 @@ numpy==2.5.4 ; python_full_version >= '3.12'
     #   contourpy
     #   matplotlib
     #   pandas
+openpyxl==3.1.5
+    # via agents-in-the-wild
 packaging==26.3
     # via
     #   matplotlib

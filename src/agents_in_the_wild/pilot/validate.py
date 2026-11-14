@@ -24,6 +24,7 @@ import pandas as pd
 from agents_in_the_wild import config
 from agents_in_the_wild.common.markdown import md_table
 from agents_in_the_wild.heuristics.agents import STRONG, default_markers
+from agents_in_the_wild.pilot import verdict_sheets
 from agents_in_the_wild.pilot.classify import WIN_END, WIN_START, refresh_markers, utc_date
 from agents_in_the_wild.pilot.scan.scan_repo import SCAN_DIR, repo_slug
 
@@ -160,7 +161,7 @@ def manual_sample(df: pd.DataFrame, k: int, path, git_prs) -> pd.DataFrame:
 
 
 def precision(sample: pd.DataFrame) -> dict:
-    v = sample["verdict"].fillna("").astype(str).str.strip().str.lower()
+    v = sample["verdict"].astype("string").fillna("").str.strip().str.lower()
     bad = sorted(set(v) - set(VERDICTS) - {""})
     agent, not_agent, unclear, empty = (int((v == x).sum()) for x in ("agent", "not_agent", "unclear", ""))
     n = agent + not_agent
@@ -298,7 +299,7 @@ def write_report(
         f"n = {prec['n']} (agent {prec['agent']}, not_agent {prec['not_agent']}); unclear {prec['unclear']}"
         if prec["status"] == "complete"
         else f"**pending manual verdicts** ({prec['missing_verdicts']} of {prec['sample_size']} rows without a "
-        f"verdict in `validation/pilot/apr_precision_sample.csv`)"
+        f"verdict; fill them in `validation/pilot/apr_precision_sample.xlsx`)"
     )
     missed = cc[cc["pr_level_marker_missed"]][
         [
@@ -426,7 +427,7 @@ def suggestion_paragraph(mixed_all: int, cs: dict) -> str:
         f'suggestions (`Apply suggestion…` commits, and "Update <file>" or "Potential fix for pull request '
         f'finding" commits co-authored by the Copilot code-review identity; open question Q7). Counting such commits as agent markers would turn these '
         f"human-authored PRs into agent PRs; the pilot labels them mixed and excludes them from both groups. "
-        f"The manual sample in `validation/pilot/mixed_sample.csv` confirms or refutes this reading."
+        f"The manual sample in `validation/pilot/mixed_sample.xlsx` confirms or refutes this reading."
     )
 
 
@@ -451,9 +452,17 @@ def main() -> None:
     git_prs = load_git_prs(need)
 
     prec_sample = manual_sample(apr, config.PRECISION_SAMPLE, VAL / "apr_precision_sample.csv", git_prs)
+    mixed_s = manual_sample(mixed_sugg, 10, VAL / "mixed_sample.csv", git_prs)
+    # verdicts are edited in the .xlsx next to each CSV; copy them in, and create missing workbooks
+    for csv_path in verdict_sheets.sample_csvs():
+        counts = verdict_sheets.import_verdicts(csv_path)
+        if counts is not None:
+            print(f"imported verdicts from {csv_path.with_suffix('.xlsx').name}: {counts}")
+        verdict_sheets.export(csv_path)
+    prec_sample = pd.read_csv(VAL / "apr_precision_sample.csv")
+    mixed_s = pd.read_csv(VAL / "mixed_sample.csv") if (VAL / "mixed_sample.csv").exists() else mixed_s
     prec = precision(prec_sample)
     (VAL / "apr_precision_result.json").write_text(json.dumps(prec, indent=2) + "\n", encoding="utf-8")
-    mixed_s = manual_sample(mixed_sugg, 10, VAL / "mixed_sample.csv", git_prs)
 
     cc = crosscheck(cross, git_prs, default_branches)
     cc.to_csv(VAL / "crosscheck.csv", index=False)
