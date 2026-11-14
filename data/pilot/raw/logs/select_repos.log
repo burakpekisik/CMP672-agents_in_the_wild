@@ -1,0 +1,27 @@
+listed 10278, unique 10278, invalid URLs 0, listed duplicates 0; 206 batches
+batch 1/206 done; rate remaining 4988
+batch 21/206 done; rate remaining 4974
+batch 41/206 done; rate remaining 4969
+batch 61/206 done; rate remaining 4952
+batch 81/206 done; rate remaining 4940
+batch 101/206 done; rate remaining 4927
+batch 121/206 done; rate remaining 4932
+batch 141/206 done; rate remaining 4922
+batch 161/206 done; rate remaining 4900
+batch 181/206 done; rate remaining 4888
+batch 201/206 done; rate remaining 4879
+batch 206/206 done; rate remaining 4878
+
+Funnel (slide 10: 10,278 -> 1,269):
+  listed                              10,278
+  unique                              10,278
+  reachable                            9,838
+  java_or_go                           1,243
+  not_fork                             1,243
+  not_archived                         1,205
+  stars_ge_10                          1,202
+  java_go_selected                     1,202
+  selected_java                          368
+  selected_go                            834
+  selected_without_root_build_file       133
+  renamed                                744

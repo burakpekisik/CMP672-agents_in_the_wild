@@ -19,9 +19,20 @@ Ignored raw files are archived with the final submission if the group decides so
 | Source | Version | Location |
 |---|---|---|
 | Agent Mining Repository (sampling frame, heuristics, bot list) | commit `7641d3a` | `external/agent-mining/` (`make external`) |
-| GitHub repository metadata | collection date in `reports/environment.txt` | `data/pilot/raw/repos_metadata.csv` |
+| GitHub repository metadata | collection dates in `data/pilot/processed/funnel.json` | `data/pilot/raw/repos_metadata.csv` |
 | PR refs (`refs/pull/*`) | collection date per scan log | `data/pilot/raw/pr_scan/` |
 
 ## Data dictionary
 
 File-level descriptions are added here as each pilot task produces its outputs.
+
+### T02 – repository selection (`make pilot-select`)
+
+| File | Rows | Content |
+|---|---|---|
+| `pilot/raw/repo_meta/batch_XXXX.json` (ignored) | 1 per 50 repos | cached GraphQL results: `keys`, `results`, `errors` per repo, `fetched_at`, `rate_limit` |
+| `pilot/raw/repos_metadata.csv` | 1 per listed URL | parsed `listed_owner/listed_name/key`; `listed_duplicate`; `status` (`ok`, `unreachable`, `invalid_url`); `error_type` (GraphQL error, e.g. `NOT_FOUND`); `renamed` (returned name differs from the listed one, ignoring case); `resolved_duplicate` (another listed name resolved to the same repo first); GitHub fields `name_with_owner, is_fork, is_archived, is_private, stars, primary_language, default_branch, created_at, pushed_at, disk_usage_kb`; root build files on the default branch `has_pom, has_build_gradle, has_build_gradle_kts, has_go_mod`; the frame's original heuristic columns |
+| `pilot/processed/java_go_repos.csv` | 1 per selected repo | rows of `repos_metadata.csv` passing the selection rule |
+| `pilot/processed/pilot_order.csv` | 1 per selected repo | `rank, owner, name, default_branch, primary_language, stars`; selected repos sorted by name, then shuffled with `random.Random(672)` |
+| `pilot/processed/funnel.json` | – | counts after each filter (`chain` gives the order), collection dates, error breakdown |
+| `pilot/raw/logs/select_repos.log` | – | run log |

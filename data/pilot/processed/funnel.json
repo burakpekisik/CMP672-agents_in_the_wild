@@ -1,0 +1,31 @@
+{
+  "listed": 10278,
+  "unique": 10278,
+  "reachable": 9838,
+  "renamed": 744,
+  "java_or_go": 1243,
+  "not_fork": 1243,
+  "not_archived": 1205,
+  "stars_ge_10": 1202,
+  "java_go_selected": 1202,
+  "selected_java": 368,
+  "selected_go": 834,
+  "selected_without_root_build_file": 133,
+  "chain": [
+    "listed",
+    "unique",
+    "reachable",
+    "java_or_go",
+    "not_fork",
+    "not_archived",
+    "stars_ge_10"
+  ],
+  "metadata_collected_from": "2026-11-14T09:57:09+00:00",
+  "metadata_collected_to": "2026-11-14T10:23:54+00:00",
+  "listed_duplicates": 0,
+  "invalid_urls": 0,
+  "resolved_duplicates": 177,
+  "unreachable_by_error": {
+    "NOT_FOUND": 263
+  }
+}
