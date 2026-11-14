@@ -1,12 +1,12 @@
 {
   "sample_size": 30,
-  "agent": 0,
+  "agent": 25,
   "not_agent": 0,
   "unclear": 0,
-  "missing_verdicts": 30,
+  "missing_verdicts": 5,
   "invalid_verdicts": [],
   "status": "pending manual verdicts",
   "precision": null,
   "ci95": null,
-  "n": 0
+  "n": 25
 }

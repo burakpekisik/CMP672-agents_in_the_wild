@@ -10,7 +10,7 @@ Sample: 30 APRs drawn with seed 672 (`validation/pilot/apr_precision_sample.csv`
 The sample mirrors the APR population, which is concentrated in few repositories; repositories in the sample:
 github/gh-aw (21), helixml/helix (2), camunda/connectors (2), hephaestus-build/Hephaestus (1), Azure/fleet-networking (1), hapifhir/hapi-fhir (1), devantler-tech/ksail (1), stolostron/multicluster-global-hub (1).
 
-Precision = agent / (agent + not_agent): **pending manual verdicts** (30 of 30 rows without a verdict; fill them in `validation/pilot/apr_precision_sample.xlsx`).
+Precision = agent / (agent + not_agent): **pending manual verdicts** (5 of 30 rows without a verdict; fill them in `validation/pilot/apr_precision_sample.xlsx`).
 
 ## 6.2 Git vs. API cross-check
 
