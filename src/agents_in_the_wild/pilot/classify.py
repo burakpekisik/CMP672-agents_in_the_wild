@@ -58,8 +58,33 @@ def threshold_met(marked: int, total: int, threshold: str) -> bool:
     raise ValueError(threshold)
 
 
+COPILOT_TOOLS = ("copilot", "copilot_review")
+
+
+def effective_hits(commit: dict) -> list[dict]:
+    """Strong hits that count for classification.
+
+    In an accepted Copilot review suggestion only the Copilot co-author trailers are ignored; markers of other
+    agents and agent author/committer identities in the same commit still count (open question Q7). Squash,
+    backport and cherry-pick commits often carry the reviewer trailer next to another agent's trailer.
+    """
+    hits = [h for h in commit["marker_hits"] if h["level"] == STRONG]
+    if commit["copilot_review_suggestion"]:
+        applied = commit.get("subject", "").lower().startswith("apply suggestion")
+
+        def suggestion_trailer(
+            h,
+        ):  # the reviewer identity always; other Copilot trailers only in "Apply suggestion"
+            return h["field"].startswith("coauthor") and (
+                h["tool"] == "copilot_review" or (applied and h["tool"] in COPILOT_TOOLS)
+            )
+
+        hits = [h for h in hits if not suggestion_trailer(h)]
+    return hits
+
+
 def _strong_tools(commit: dict, kind: str) -> list[str]:
-    return [h["tool"] for h in commit["marker_hits"] if h["level"] == STRONG and h["tool_kind"] == kind]
+    return [h["tool"] for h in effective_hits(commit) if h["tool_kind"] == kind]
 
 
 def author_type(pr: dict, threshold: str) -> dict:
@@ -70,13 +95,11 @@ def author_type(pr: dict, threshold: str) -> dict:
     coding_branch = [h for h in branch_hits if h.tool_kind == CODING_AGENT]
     review_branch = [h for h in branch_hits if h.tool_kind == REVIEW_ASSISTANT]
 
-    def marked(kind):  # commits counted as agent-marked; Copilot review suggestions never count
-        return [bool(_strong_tools(c, kind)) and not c["copilot_review_suggestion"] for c in commits]
+    def marked(kind):  # commits with an effective strong marker of this kind (see effective_hits)
+        return [bool(_strong_tools(c, kind)) for c in commits]
 
     coding, review = marked(CODING_AGENT), marked(REVIEW_ASSISTANT)
-    coding_tools = [
-        t for c in commits if not c["copilot_review_suggestion"] for t in _strong_tools(c, CODING_AGENT)
-    ]
+    coding_tools = [t for c in commits for t in _strong_tools(c, CODING_AGENT)]
     out = {
         "marked_commits": sum(coding),
         "suggestion_commits": sum(c["copilot_review_suggestion"] for c in commits),
@@ -98,14 +121,10 @@ def author_type(pr: dict, threshold: str) -> dict:
     first = commits[0]
     if bots.is_bot(first["author_name"], first["author_email"]):
         return {**out, "label": "bot"}
-    any_strong = any(_strong_tools(c, CODING_AGENT) or _strong_tools(c, REVIEW_ASSISTANT) for c in commits)
-    if any_strong or out["suggestion_commits"]:
-        only_suggestions = all(
-            c["copilot_review_suggestion"]
-            for c in commits
-            if _strong_tools(c, CODING_AGENT) or _strong_tools(c, REVIEW_ASSISTANT)
-        )
-        subtype = "copilot_review_suggestion" if out["suggestion_commits"] and only_suggestions else "other"
+    any_effective = any(effective_hits(c) for c in commits)
+    if any_effective or out["suggestion_commits"]:
+        # copilot_review_suggestion: the only agent traces are Copilot trailers on accepted suggestions
+        subtype = "other" if any_effective else "copilot_review_suggestion"
         return {**out, "label": "mixed", "mixed_subtype": subtype}
     weak = sorted({h["tool"] for c in commits for h in c["marker_hits"] if h["level"] == WEAK})
     return {**out, "label": "hpr", "weak_marker": bool(weak), "weak_tools": "|".join(weak)}

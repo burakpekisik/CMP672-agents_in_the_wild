@@ -105,3 +105,41 @@ def test_change_category_and_extension_only():
     ]
     assert change_category({"build_ci_hits": hits})[:2] == ("both", False)
     assert change_category({"build_ci_hits": hits[:1]})[:2] == ("build", True)
+
+
+REVIEWER = "\n\nCo-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>"
+
+
+def test_suggestion_commit_keeps_other_agent_markers():
+    # squash/backport commit carrying both a Claude trailer and the Copilot reviewer trailer (Q7)
+    r = author_type(
+        pr([commit("feat: x (#12694)", body=REVIEWER + "\nCo-authored-by: Claude <noreply@anthropic.com>")]),
+        "gt_half",
+    )
+    assert (r["label"], r["agent_tool"]) == ("apr", "claude_code")
+
+
+def test_reviewer_trailer_alone_is_mixed_suggestion():
+    r = author_type(pr([commit(), commit("Update Makefile", body=REVIEWER)]), "gt_half")
+    assert (r["label"], r["mixed_subtype"]) == ("mixed", "copilot_review_suggestion")
+
+
+def test_copilot_coding_agent_author_in_suggestion_commit_still_counts():
+    agent = ("copilot-swe-agent[bot]", "198982749+Copilot@users.noreply.github.com")
+    r = author_type(
+        pr([commit("Apply suggestions from code review", author=agent, body=REVIEWER)]), "gt_half"
+    )
+    assert r["label"] == "apr"
+
+
+def test_coding_agent_trailer_next_to_reviewer_trailer_counts():
+    # squash commit of a Copilot-agent PR that also received reviewer autofixes (e.g. a backport)
+    body = REVIEWER + "\nCo-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
+    r = author_type(pr([commit("feat: add probe (#7008)", body=body)]), "gt_half")
+    assert (r["label"], r["agent_tool"]) == ("apr", "copilot")
+
+
+def test_apply_suggestion_with_generic_copilot_trailer_is_not_counted():
+    body = "\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+    r = author_type(pr([commit(), commit("Apply suggestions from code review", body=body)]), "gt_half")
+    assert (r["label"], r["mixed_subtype"]) == ("mixed", "copilot_review_suggestion")
