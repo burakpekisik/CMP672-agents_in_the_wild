@@ -173,3 +173,10 @@ def test_hits_from_record_matches_commit_hits(markers):
         "marker_hits": [asdict(h) for h in markers.commit_hits(c)],
     }
     assert set(markers.hits_from_record(rec)) == set(markers.commit_hits(c))
+
+
+def test_anthropic_code_agent_by_user_id(markers):
+    acc = markers.account_for("anthropic-code-agent[bot]", "242468646+claude@users.noreply.github.com")
+    assert acc is not None and acc.tool == "claude_code"
+    # the generic login without that id is still not an agent
+    assert markers.account_for("claude", "1+claude@users.noreply.github.com") is None

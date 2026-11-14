@@ -8,3 +8,5 @@ Copilot,175728472,copilot_review,review_assistant,any,proposed,observed_first20,
 kilo-code-bot,,kilo_code,coding_agent,bot_only,proposed,observed_first20,kilo-code-bot[bot]: Kilo Code agent; observed in the first 20 pilot repositories
 cubic-dev-ai,,cubic,review_assistant,bot_only,proposed,observed_first20,cubic-dev-ai[bot]: AI code review; observed in the first 20 pilot repositories
 qodo-code-review,,qodo,review_assistant,bot_only,proposed,observed_first20,qodo-code-review[bot]: Qodo PR review; observed in the first 20 pilot repositories
+claude,242468646,claude_code,coding_agent,any,proposed,observed_full_scan,"anthropic-code-agent[bot] commits as 242468646+claude@users.noreply.github.com"
+anthropic-code-agent,,claude_code,coding_agent,bot_only,proposed,observed_full_scan,anthropic-code-agent[bot]: Anthropic coding agent
