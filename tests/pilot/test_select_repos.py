@@ -20,10 +20,23 @@ def test_parse_url(url, expected):
 
 
 def _meta(**over):
-    row = dict(key="o/r", listed_duplicate=False, status="ok", resolved_duplicate=False, renamed=False,
-               primary_language="Go", is_fork=False, is_archived=False, stars=10, name_with_owner="o/r",
-               default_branch="main", has_pom=False, has_build_gradle=False, has_build_gradle_kts=False,
-               has_go_mod=True)  # fmt: skip
+    row = dict(
+        key="o/r",
+        listed_duplicate=False,
+        status="ok",
+        resolved_duplicate=False,
+        renamed=False,
+        primary_language="Go",
+        is_fork=False,
+        is_archived=False,
+        stars=10,
+        name_with_owner="o/r",
+        default_branch="main",
+        has_pom=False,
+        has_build_gradle=False,
+        has_build_gradle_kts=False,
+        has_go_mod=True,
+    )
     row.update(over)
     return row
 
@@ -42,8 +55,10 @@ def test_select_filters_in_order():
         ]
     )
     selected, f = select(meta)
-    assert [f[k] for k in ["listed", "unique", "reachable", "java_or_go", "not_fork", "not_archived",
-                           "stars_ge_10"]] == [8, 7, 6, 5, 4, 3, 2]  # fmt: skip
+    assert [
+        f[k]
+        for k in ["listed", "unique", "reachable", "java_or_go", "not_fork", "not_archived", "stars_ge_10"]
+    ] == [8, 7, 6, 5, 4, 3, 2]
     assert set(selected["name_with_owner"]) == {"a/1", "b/7"}
     assert (f["selected_go"], f["selected_java"], f["selected_without_root_build_file"]) == (1, 1, 1)
 

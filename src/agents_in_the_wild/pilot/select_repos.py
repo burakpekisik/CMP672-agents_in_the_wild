@@ -179,12 +179,33 @@ def build_metadata(df: pd.DataFrame, results: dict, errors: dict) -> pd.DataFram
     ok_unique = (out["status"] == "ok") & ~out["listed_duplicate"]
     out["resolved_duplicate"] = ok_unique & resolved.duplicated(keep="first") & resolved.notna()
     cols = [
-        "github_url", "listed_owner", "listed_name", "key", "listed_duplicate", "status", "error_type",
-        "renamed", "resolved_duplicate", "name_with_owner", "is_fork", "is_archived", "is_private", "stars",
-        "primary_language", "default_branch", "created_at", "pushed_at", "disk_usage_kb", "has_pom",
-        "has_build_gradle", "has_build_gradle_kts", "has_go_mod",
-        "file_heuristics", "git_ignore_file_heuristics", "commit_pr_heuristtics",
-    ]  # fmt: skip
+        "github_url",
+        "listed_owner",
+        "listed_name",
+        "key",
+        "listed_duplicate",
+        "status",
+        "error_type",
+        "renamed",
+        "resolved_duplicate",
+        "name_with_owner",
+        "is_fork",
+        "is_archived",
+        "is_private",
+        "stars",
+        "primary_language",
+        "default_branch",
+        "created_at",
+        "pushed_at",
+        "disk_usage_kb",
+        "has_pom",
+        "has_build_gradle",
+        "has_build_gradle_kts",
+        "has_go_mod",
+        "file_heuristics",
+        "git_ignore_file_heuristics",
+        "commit_pr_heuristtics",
+    ]
     return out[cols]
 
 
@@ -245,8 +266,10 @@ def main() -> None:
     batches = [repos[i : i + BATCH_SIZE] for i in range(0, len(repos), BATCH_SIZE)]
     if args.limit_batches is not None:
         batches = batches[: args.limit_batches]
-    log(f"listed {len(df)}, unique {len(repos)}, invalid URLs {int(df['key'].isna().sum())}, "
-        f"listed duplicates {int(df['listed_duplicate'].sum())}; {len(batches)} batches")  # fmt: skip
+    log(
+        f"listed {len(df)}, unique {len(repos)}, invalid URLs {int(df['key'].isna().sum())}, "
+        f"listed duplicates {int(df['listed_duplicate'].sum())}; {len(batches)} batches"
+    )
 
     results: dict = {}
     errors: dict = {}
@@ -288,8 +311,13 @@ def main() -> None:
     assert all(a >= b for a, b in zip(chain, chain[1:], strict=False)), "funnel is not monotonic"
     assert len(meta) == len(df), "every listed URL must appear exactly once in repos_metadata.csv"
     log("\nFunnel (slide 10: 10,278 -> 1,269):")
-    for k in funnel["chain"] + ["java_go_selected", "selected_java", "selected_go",
-                                 "selected_without_root_build_file", "renamed"]:  # fmt: skip
+    for k in funnel["chain"] + [
+        "java_go_selected",
+        "selected_java",
+        "selected_go",
+        "selected_without_root_build_file",
+        "renamed",
+    ]:
         log(f"  {k:34} {funnel[k]:>7,}")
 
 
