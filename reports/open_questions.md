@@ -38,7 +38,15 @@ Cases where a definition is ambiguous. Each item states the current default used
   count only in their `[bot]` form, so a human user with that login is not matched.
 - **Open point:** `cursor[bot]` is derived as the Cursor coding agent, but that app may be Cursor Bugbot
   (a reviewer). To be checked against the first 20 scanned repositories (T04).
-- **Decision needed:** approve the list after the first 20 repositories of T04 (`reports/pilot/marker_table.csv`).
+- **First 20 repositories (2026-11-14):** observed agent identities are in
+  `reports/pilot/observed_agent_identities.csv`. Added from observation: `kilo-code-bot[bot]` (coding agent),
+  `cubic-dev-ai[bot]` and `qodo-code-review[bot]` (review assistants), and the Copilot code-review identity
+  `175728472+Copilot` (see Q7). Seen but left as plain bots because their nature is unclear: `mendral-app[bot]`,
+  `detail-app[bot]`, `grafana-assistant-ops[bot]`, and "Copilot Autofix" co-authors via
+  `github-advanced-security[bot]` / `github-code-quality[bot]`. No `cursor[bot]` commits were seen.
+- **Process note:** the user asked to run all tasks without stopping, so the full scan continued with this list.
+  Markers are recomputed at classification time, so changing the list does not require a new scan.
+- **Decision needed:** approve the list (`configs/agent_accounts.csv`, `reports/pilot/marker_table.csv`).
 
 ## Q5 – T02 without the GitHub API (resolved)
 
@@ -46,3 +54,29 @@ Cases where a definition is ambiguous. Each item states the current default used
   available in the current environment, and git alone cannot see these fields.
 - **Status:** resolved on 2026-11-14: `gh` was installed and authenticated; T02 runs through the API as
   specified. T03 had been done before T02 because it needs no network access.
+
+## Q6 – Commit range of merged PRs (deviation from T04 §4)
+
+- **Problem:** T04 defines `own = rev-list H --not <default tip, other branch tips, smaller PR heads>`. For a PR
+  merged with a merge commit, H is already reachable from the default-branch tip, so this range is always
+  empty and every such PR would be dropped as `empty_range`. Likewise, excluding a branch tip or an earlier PR
+  head that *contains* H (a branch or PR stacked on top of it, a release branch that merged it) removes H itself.
+- **Current implementation:** (a) if H is reachable from the default branch, the base is the first parent of
+  the oldest first-parent commit of the default branch that contains H, i.e. the target branch just before the
+  merge (`range_base = merge_parent`); if H itself is on the first-parent line (fast-forward or direct push),
+  the base cannot be determined and the PR is `empty_range` (`range_base = on_mainline`); (b) branch tips and
+  smaller PR heads that contain H are not excluded. Everything else follows T04. The T06 cross-check compares
+  the result with the API commit lists.
+- **Decision needed:** confirm the adaptation.
+
+## Q7 – Copilot identities: coding agent vs. code review
+
+- **Observation (first 20 repositories):** the login `Copilot` appears with three GitHub user ids:
+  `198982749` (`copilot-swe-agent[bot]`, the coding agent; e.g. "Initial plan" commits), `223556219` (co-author
+  of ordinary code commits, consistent with the Copilot CLI/IDE agent) and `175728472` (co-author of
+  "Apply suggestion…", "Update <file>" and "Potential fix for pull request finding" commits, i.e. accepted Copilot
+  code-review suggestions and autofixes).
+- **Current implementation:** `175728472+Copilot` is the review assistant `copilot_review`; any commit it
+  co-authors is flagged `copilot_review_suggestion`, regardless of the subject (T03 §3.3 only covers
+  "Apply suggestion…"). The other two ids stay Copilot coding-agent markers.
+- **Decision needed:** confirm; the T06 manual samples (precision, mixed) are the check.
