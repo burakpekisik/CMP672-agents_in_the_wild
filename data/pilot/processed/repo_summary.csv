@@ -11,7 +11,7 @@ apache/juneau,9,apache,juneau,Java,0,2,0,112,0,0,1,0,69,0,0,1,0,43,0,False,False
 fatedier/frp,10,fatedier,frp,Go,1,44,0,0,0,1,27,0,0,0,0,11,0,0,0,False,False,False,1,44,False
 grafana/tempo,11,grafana,tempo,Go,23,210,10,595,0,15,121,7,483,0,4,58,2,96,0,True,True,True,26,210,True
 Automattic/vip-cli,12,Automattic,vip-cli,Go,3,17,6,53,0,0,1,0,0,0,2,13,6,53,0,True,False,False,4,17,True
-zitadel/zitadel,13,zitadel,zitadel,Go,13,43,19,17,0,9,32,13,3,0,3,6,4,14,0,True,True,True,13,43,True
+zitadel/zitadel,13,zitadel,zitadel,Go,17,43,15,17,0,13,32,9,3,0,3,6,4,14,0,True,True,True,17,43,True
 yennanliu/CS_basics,14,yennanliu,CS_basics,Java,18,0,1,23,0,0,0,0,23,0,15,0,1,0,0,False,False,False,18,0,False
 Baralga/baralga-app,15,Baralga,baralga-app,Go,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,False,False,False,0,0,False
 inngest/inngestgo,16,inngest,inngestgo,Go,0,6,0,3,0,0,2,0,3,0,0,3,0,0,0,False,False,False,0,6,False
@@ -71,7 +71,7 @@ mochivi/distributed-file-system,69,mochivi,distributed-file-system,Go,0,0,0,0,0,
 cedana/cedana,70,cedana,cedana,Go,4,76,1,7,0,0,14,1,7,0,3,41,0,0,0,True,False,True,4,76,True
 openshift/pagerduty-operator,71,openshift,pagerduty-operator,Go,22,10,1,84,0,20,8,1,84,0,1,2,0,0,0,True,True,False,23,10,True
 hackclub/arker,72,hackclub,arker,Go,0,3,0,15,0,0,1,0,15,0,0,1,0,0,0,False,False,False,0,3,False
-agglayer/aggkit,73,agglayer,aggkit,Go,46,11,9,84,0,11,4,5,84,0,13,5,1,0,0,True,True,True,46,11,True
+agglayer/aggkit,73,agglayer,aggkit,Go,47,11,8,84,0,12,4,4,84,0,13,5,1,0,0,True,True,True,47,11,True
 openshift/cluster-capi-operator,74,openshift,cluster-capi-operator,Go,11,67,4,5,0,9,62,4,4,0,0,0,0,0,0,True,True,False,11,67,True
 kousen/spring-and-spring-boot,75,kousen,spring-and-spring-boot,Java,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,False,False,False,0,0,False
 scylladb/scylla-cdc-java,76,scylladb,scylla-cdc-java,Java,2,9,0,8,0,2,7,0,8,0,0,2,0,0,0,False,False,False,2,9,False
@@ -295,5 +295,5 @@ picosh/pico,295,picosh,pico,Go,0,2,0,0,0,0,2,0,0,0,0,0,0,0,0,False,False,False,0
 googleapis/librarian,296,googleapis,librarian,Go,1,233,3,14,1,0,63,0,14,0,1,161,3,0,1,False,False,False,1,233,False
 gimportexportdevs/gexporter,297,gimportexportdevs,gexporter,Java,1,0,0,2,0,0,0,0,2,0,0,0,0,0,0,False,False,False,1,0,False
 getlantern/unbounded,298,getlantern,unbounded,Go,12,11,1,0,0,6,5,1,0,0,6,5,0,0,0,True,True,True,12,11,True
-camunda/connectors,299,camunda,connectors,Java,320,404,58,1128,0,156,187,34,888,0,137,199,12,187,0,True,True,True,356,404,True
+camunda/connectors,299,camunda,connectors,Java,328,404,50,1128,0,164,187,26,888,0,137,199,12,187,0,True,True,True,366,404,True
 nmstate/kubernetes-nmstate,300,nmstate,kubernetes-nmstate,Go,6,26,0,11,0,5,19,0,11,0,0,5,0,0,0,True,True,False,6,26,True

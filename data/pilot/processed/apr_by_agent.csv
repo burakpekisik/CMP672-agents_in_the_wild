@@ -1,7 +1,7 @@
 threshold,agent_tool,apr
-gt_half,copilot,7519
-gt_half,claude_code,1975
-gt_half,multiple,318
+gt_half,copilot,7522
+gt_half,claude_code,1983
+gt_half,multiple,320
 gt_half,cursor,211
 gt_half,codex,44
 gt_half,amp,33
@@ -9,9 +9,9 @@ gt_half,devin,9
 gt_half,jules,3
 gt_half,opencode,3
 gt_half,openhands,1
-ge_half,copilot,7611
-ge_half,claude_code,2094
-ge_half,multiple,321
+ge_half,copilot,7615
+ge_half,claude_code,2102
+ge_half,multiple,324
 ge_half,cursor,223
 ge_half,codex,46
 ge_half,amp,36

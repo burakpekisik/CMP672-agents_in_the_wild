@@ -1,12 +1,16 @@
 {
+  "verdicts_by_claude": 11,
   "sample_size": 30,
-  "agent": 25,
+  "agent": 30,
   "not_agent": 0,
   "unclear": 0,
-  "missing_verdicts": 5,
+  "missing_verdicts": 0,
   "invalid_verdicts": [],
-  "status": "pending manual verdicts",
-  "precision": null,
-  "ci95": null,
-  "n": 25
+  "status": "complete",
+  "precision": 1.0,
+  "ci95": [
+    0.8865,
+    1.0
+  ],
+  "n": 30
 }

@@ -69,13 +69,13 @@
   },
   "prs": {
     "in_scope": 44908,
-    "apr_build_ci": 10116,
+    "apr_build_ci": 10129,
     "hpr_build_ci": 13634,
-    "mixed": 713,
-    "mixed_copilot_suggestion": 129,
+    "mixed": 700,
+    "mixed_copilot_suggestion": 115,
     "bot": 20443,
     "review_assistant": 2,
-    "apr_build_ci_ge_half": 10347,
+    "apr_build_ci_ge_half": 10362,
     "hpr_build_ci_ge_half": 13634,
     "hpr_with_weak_marker": 36,
     "extension_only": 916,
@@ -84,14 +84,14 @@
     "apr_truncated_history": 5,
     "hpr_truncated_history": 23,
     "apr_by_basis": {
-      "first_commit": 9845,
-      "commit_share": 212,
+      "first_commit": 9860,
+      "commit_share": 210,
       "branch": 59
     },
     "by_category": {
       "apr": {
         "ci": 7897,
-        "build": 1669,
+        "build": 1682,
         "both": 550
       },
       "hpr": {
@@ -100,7 +100,7 @@
         "both": 1563
       },
       "mixed": {
-        "build": 320,
+        "build": 307,
         "ci": 258,
         "both": 135
       },
@@ -114,9 +114,9 @@
       }
     },
     "apr_by_agent": {
-      "copilot": 7519,
-      "claude_code": 1975,
-      "multiple": 318,
+      "copilot": 7522,
+      "claude_code": 1983,
+      "multiple": 320,
       "cursor": 211,
       "codex": 44,
       "amp": 33,
@@ -129,9 +129,9 @@
       "repos_with_apr": 180,
       "top_repo": "github/gh-aw",
       "top_repo_apr": 7040,
-      "top_repo_share": 0.6959,
-      "top10_share": 0.8538,
-      "apr_excluding_top_repo": 3076,
+      "top_repo_share": 0.695,
+      "top10_share": 0.8535,
+      "apr_excluding_top_repo": 3089,
       "eligible_median_apr": 8.0,
       "eligible_median_hpr": 44.0
     }
@@ -197,45 +197,48 @@
     ]
   },
   "validation": {
-    "apr_precision": null,
-    "apr_precision_ci95": null,
-    "precision_n": 0,
-    "precision_status": "pending manual verdicts",
+    "apr_precision": 1.0,
+    "apr_precision_ci95": [
+      0.8865,
+      1.0
+    ],
+    "precision_n": 30,
+    "precision_status": "complete",
     "precision_sample_size": 30,
     "precision_unclear": 0,
     "leakage_share_safe": 0.04,
-    "leakage_share_naive": 0.12,
+    "leakage_share_naive": 0.08,
     "crosscheck": {
       "n": 50,
       "n_apr": 25,
       "n_hpr": 25,
       "api_errors": 0,
       "leakage_share_safe": 0.04,
-      "leakage_share_naive": 0.12,
-      "missing_share_safe": 0.02,
-      "missing_share_naive": 0.06,
-      "exact_match_share_safe": 0.94,
+      "leakage_share_naive": 0.08,
+      "missing_share_safe": 0.06,
+      "missing_share_naive": 0.04,
+      "exact_match_share_safe": 0.9,
       "api_list_capped": 0,
       "state_closed_share": 1.0,
-      "merged_proxy_agreement": 0.84,
-      "merged_proxy_true_pos": 27,
+      "merged_proxy_agreement": 0.88,
+      "merged_proxy_true_pos": 33,
       "merged_proxy_false_pos": 0,
-      "merged_proxy_false_neg": 8,
-      "merged_proxy_false_neg_non_default_base": 7,
-      "naive_missing_merge_parent": 3,
-      "naive_missing_n": 3,
+      "merged_proxy_false_neg": 6,
+      "merged_proxy_false_neg_non_default_base": 5,
+      "naive_missing_merge_parent": 2,
+      "naive_missing_n": 2,
       "in_window_share_git": 1.0,
       "in_window_share_api": 0.98,
       "window_agreement": 0.98,
       "median_created_minus_first_commit_days": 0.0,
-      "draft_share": 0.12,
-      "base_not_default_share": 0.14,
+      "draft_share": 0.06,
+      "base_not_default_share": 0.12,
       "pr_level_marker_missed": 1,
       "pr_level_marker_missed_hpr": 1,
       "pr_level_marker_missed_mixed": 0
     }
   },
   "null_reasons": {
-    "validation.apr_precision": "manual verdicts in validation/pilot/apr_precision_sample.csv are not filled in yet"
+    "validation.apr_precision": null
   }
 }

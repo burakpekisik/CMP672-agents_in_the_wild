@@ -89,13 +89,13 @@
 }
 {
  "in_scope": 44908,
- "apr_build_ci": 10116,
+ "apr_build_ci": 10129,
  "hpr_build_ci": 13634,
- "mixed": 713,
- "mixed_copilot_suggestion": 129,
+ "mixed": 700,
+ "mixed_copilot_suggestion": 115,
  "bot": 20443,
  "review_assistant": 2,
- "apr_build_ci_ge_half": 10347,
+ "apr_build_ci_ge_half": 10362,
  "hpr_build_ci_ge_half": 13634,
  "hpr_with_weak_marker": 36,
  "extension_only": 916,

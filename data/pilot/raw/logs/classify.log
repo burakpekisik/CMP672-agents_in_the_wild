@@ -1,10 +1,10 @@
 repos inspected: 300 (ok 298, failed 2: {'timeout': 2})
 PRs scanned 208281, in scope 44908; filters: empty_range=1752, has_merge_ref=10142, outside_window=75264, not_build_ci=76215
-  apr               10116
+  apr               10129
   hpr               13634
-  mixed             713
+  mixed             700
   bot               20443
   review_assistant  2
-  mixed (copilot_review_suggestion) 129
-  APR under ge_half: 10347
+  mixed (copilot_review_suggestion) 115
+  APR under ge_half: 10362
 eligible repos: 113 of 298 ok repos (under ge_half: 117)

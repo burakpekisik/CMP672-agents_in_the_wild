@@ -106,3 +106,14 @@ Cases where a definition is ambiguous. Each item states the current default used
   Copilot reviewer), so the other agent's marker is masked and the PR becomes mixed instead of APR.
   **Proposed fix:** a suggestion commit only neutralises its Copilot co-author markers; markers of other agents
   (and agent author/committer identities) in the same commit still count.
+- **Fix applied (2026-11-14, user-approved after a test):** a commit flagged as an accepted suggestion now
+  ignores only the reviewer trailer (`copilot_review`) and, in "Apply suggestion…" commits, other Copilot
+  co-author trailers; every other marker in the commit still counts (`classify.effective_hits`).
+  Effect (`validation/pilot/q7_rule_change_diff.csv`): 15 in-scope PRs changed label: 13 mixed → APR
+  (9 Claude Code, 3 Copilot coding agent, 1 multiple; mostly backports, see Q8), 2 mixed/suggestion → mixed/other.
+  `mixed_copilot_suggestion` fell from 129 to 115; eligibility did not change. The user's independent manual
+  verdict on `zitadel/zitadel#12706` ("agent") agrees with the new label. Two PRs that left the mixed population
+  were moved, with their verdicts, to `validation/pilot/mixed_sample_dropped.csv`, and the sample was topped up.
+- **Related leakage case:** `snowflakedb/gosnowflake#1706` targets a feature branch; git's range (8 commits vs. 1
+  in the API) leaked squash commits of other PRs, which carried the Copilot traces. The PR is human-only (true
+  label HPR). Non-default base branches remain the main source of commit-range errors (see the T06 report).

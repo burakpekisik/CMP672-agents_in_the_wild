@@ -11,15 +11,15 @@ Repository metadata collected 2026-11-14; git scan 2026-11-14 – 2026-11-14.
 | Slide | Placeholder | Value | Source |
 |---|---|---|---|
 | 2, 13 | [X] Java/Go repos | 1,202 | pilot_summary.json → funnel.java_go_selected |
-| 2, 13 | [X] pilot agent PRs (APRs) | 10,116 | prs.apr_build_ci |
+| 2, 13 | [X] pilot agent PRs (APRs) | 10,129 | prs.apr_build_ci |
 | 2, 13 | [X] pilot human PRs (HPRs) | 13,634 | prs.hpr_build_ci |
-| 2, 13 | [X]% verified APR precision | NOT AVAILABLE (pending manual verdicts) | validation.apr_precision |
+| 2, 13 | [X]% verified APR precision | 100.0% | validation.apr_precision |
 | 2, 13, 18 | [X] eligible repos in the first [X] inspected | 113 of 298 | eligibility.eligible / eligibility.repos_inspected |
 | 10 | Funnel 10,278 → 1,269 | 10,278 → 1,202 | funnel |
-| 13 | Squash-merge leakage | naive 12.0% vs. leakage-safe 4.0% of sampled PRs | validation_report.md |
-| 13 | Copilot-suggestion noise | 129 mixed PRs | prs.mixed_copilot_suggestion |
+| 13 | Squash-merge leakage | naive 8.0% vs. leakage-safe 4.0% of sampled PRs | validation_report.md |
+| 13 | Copilot-suggestion noise | 115 mixed PRs | prs.mixed_copilot_suggestion |
 
-- **Slide 2:** "Git Pilot: 10,116 agent PRs & 13,634 human PRs across 113 eligible repos (precision: pending manual verdicts)."
+- **Slide 2:** "Git Pilot: 10,129 agent PRs & 13,634 human PRs across 113 eligible repos (100.0% precision)."
 - **Slide 13:** "113 repos in the first 298 inspected already meet the 3 APR & 3 HPR threshold."
 - **Slide 10:** the funnel ends at 1,202 instead of 1,269 (see *Funnel*).
 
@@ -58,21 +58,21 @@ at collection time, so the count differs from the slide's 1,269; the filters wer
 
 | Label | PRs | build | ci | both |
 |---|---|---|---|---|
-| apr | 10,116 | 1,669 | 7,897 | 550 |
+| apr | 10,129 | 1,682 | 7,897 | 550 |
 | hpr | 13,634 | 7,681 | 4,390 | 1,563 |
-| mixed | 713 | 320 | 258 | 135 |
+| mixed | 700 | 307 | 258 | 135 |
 | bot | 20,443 | 16,319 | 3,887 | 237 |
 | review_assistant | 2 | 0 | 2 | 0 |
 
-Mixed PRs whose only agent trace is an accepted Copilot review suggestion: 129.
-APR basis: first_commit 9845, commit_share 212, branch 59.
+Mixed PRs whose only agent trace is an accepted Copilot review suggestion: 115.
+APR basis: first_commit 9860, commit_share 210, branch 59.
 
 ### APR concentration
 
 APRs come from 180 repositories but are highly concentrated:
 `github/gh-aw` alone contributes 7,040 APRs
-(69.6%), the ten largest contributors 85.4%.
-Without the largest contributor there are 3,076 APRs. In eligible repositories the median
+(69.5%), the ten largest contributors 85.4%.
+Without the largest contributor there are 3,089 APRs. In eligible repositories the median
 is 8 APRs and 44 HPRs per repository.
 The final study should cap or weight per-repository contributions.
 
@@ -80,9 +80,9 @@ The final study should cap or weight per-repository contributions.
 
 | Agent tool | APRs |
 |---|---|
-| copilot | 7,519 |
-| claude_code | 1,975 |
-| multiple | 318 |
+| copilot | 7,522 |
+| claude_code | 1,983 |
+| multiple | 320 |
 | cursor | 211 |
 | codex | 44 |
 | amp | 33 |
@@ -116,8 +116,8 @@ The final study should cap or weight per-repository contributions.
 
 ## Validation (T06)
 
-- APR precision: NOT AVAILABLE (pending manual verdicts) (95% CI NOT AVAILABLE; n = 0 of a sample of 30; status: pending manual verdicts).
-- Commit-range leakage in the cross-check sample (n = 50): naive range 12.0%,
+- APR precision: 100.0% (95% CI 88.6%–100.0%; n = 30 of a sample of 30; status: complete).
+- Commit-range leakage in the cross-check sample (n = 50): naive range 8.0%,
   leakage-safe range 4.0%.
 - Details: `reports/pilot/validation_report.md`.
 
@@ -125,7 +125,7 @@ The final study should cap or weight per-repository contributions.
 
 | Variant | Value |
 |---|---|
-| APR under `ge_half` | 10,347 (HPR 13,634); eligible repos 117 |
+| APR under `ge_half` | 10,362 (HPR 13,634); eligible repos 117 |
 | HPRs with a weak (name-only) agent marker | 36 |
 | PRs qualifying only through extension patterns | 916 (APR 73, HPR 113) |
 | Review-assistant PRs (not counted as APR) | 2 |

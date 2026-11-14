@@ -1,0 +1,16 @@
+pr_url_n,old,new,agent_tool_n,commit_count_n
+https://github.com/zitadel/zitadel/pull/12706,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/zitadel/zitadel/pull/12707,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/zitadel/zitadel/pull/12767,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/zitadel/zitadel/pull/12774,mixed/other,apr/,multiple,7
+https://github.com/elastic/terraform-provider-elasticstack/pull/3564,mixed/copilot_review_suggestion,mixed/other,,4
+https://github.com/agglayer/aggkit/pull/1620,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/opentdf/platform/pull/2999,mixed/copilot_review_suggestion,mixed/other,,4
+https://github.com/camunda/connectors/pull/6801,mixed/copilot_review_suggestion,apr/,copilot,2
+https://github.com/camunda/connectors/pull/6802,mixed/copilot_review_suggestion,apr/,copilot,1
+https://github.com/camunda/connectors/pull/7061,mixed/copilot_review_suggestion,apr/,copilot,1
+https://github.com/camunda/connectors/pull/7202,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/camunda/connectors/pull/7387,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/camunda/connectors/pull/8007,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/camunda/connectors/pull/8008,mixed/copilot_review_suggestion,apr/,claude_code,1
+https://github.com/camunda/connectors/pull/8910,mixed/copilot_review_suggestion,apr/,claude_code,1
