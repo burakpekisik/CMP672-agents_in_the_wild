@@ -1,5 +1,5 @@
-/home/ali_burak/Projects/CMP672/src/agents_in_the_wild/pilot/validate.py:163: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
-  v = sample["verdict"].fillna("").astype(str).str.strip().str.lower()
+imported verdicts from apr_precision_sample.xlsx: {'agent': 0, 'not_agent': 0, 'unclear': 0, '': 30}
+imported verdicts from mixed_sample.xlsx: {'agent': 0, 'not_agent': 0, 'unclear': 0, '': 10}
 {
  "precision": {
   "sample_size": 30,

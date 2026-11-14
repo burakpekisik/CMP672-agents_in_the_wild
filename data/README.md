@@ -63,9 +63,10 @@ Marker hits are recomputed from the stored commit identities at classification t
 
 | File | Content |
 |---|---|
-| `apr_precision_sample.csv` | random APRs with git marker evidence and API evidence; **`verdict` / `note` filled in by hand** (never overwritten) |
+| `apr_precision_sample.csv` | random APRs with git marker evidence and API evidence; `verdict` / `note` are copied in from the `.xlsx` (never overwritten by sampling) |
+| `apr_precision_sample.xlsx`, `mixed_sample.xlsx` | **editing surface for the manual verdicts**: yellow VERDICT drop-down and Note columns, PR links, a fill-in guide with live progress; `make pilot-validate` copies them into the CSVs by PR URL |
 | `apr_precision_result.json` | precision with Wilson 95% interval, or `pending manual verdicts` |
-| `mixed_sample.csv` | up to 10 mixed PRs from Copilot review suggestions; manual `verdict` / `note` |
+| `mixed_sample.csv` | up to 10 mixed PRs from Copilot review suggestions; `verdict` / `note` copied in from the `.xlsx` |
 | `crosscheck.csv`, `crosscheck_summary.json` | git vs. API comparison per sampled PR and summary shares |
 | `api_cache/` (ignored) | cached read-only API responses |
 
