@@ -68,3 +68,13 @@ Marker hits are recomputed from the stored commit identities at classification t
 | `mixed_sample.csv` | up to 10 mixed PRs from Copilot review suggestions; manual `verdict` / `note` |
 | `crosscheck.csv`, `crosscheck_summary.json` | git vs. API comparison per sampled PR and summary shares |
 | `api_cache/` (ignored) | cached read-only API responses |
+
+### T07 – report (`make pilot-report`; in `reports/pilot/`)
+
+| File | Content |
+|---|---|
+| `pilot_summary.json` | every number for the slides and the paper; `null` values carry a reason in `null_reasons` |
+| `pilot_report.md` | slide fill-in table, funnel, scan, classification, APR concentration, eligibility, validation, sensitivity, limitations, deviations; the generator fails if the report contains a number that is not in the summary |
+| `figures/eligibility_curve.png` | eligible repositories by repositories inspected |
+| `paper_pilot_paragraph.md` | draft paragraph for the paper's "Pilot and Feasibility" section |
+| `validation_report.md` | T06 report |
