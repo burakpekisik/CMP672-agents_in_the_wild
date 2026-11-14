@@ -85,3 +85,17 @@ Cases where a definition is ambiguous. Each item states the current default used
   co-authors is flagged `copilot_review_suggestion`, regardless of the subject (T03 §3.3 only covers
   "Apply suggestion…"). The other two ids stay Copilot coding-agent markers.
 - **Decision needed:** confirm; the T06 manual samples (precision, mixed) are the check.
+
+## Q8 – Backport and branch-sync PRs inherit agent markers
+
+- **Observation (T06 precision sample):** some APRs are mechanical copies of earlier work, e.g.
+  `camunda/connectors#7805` (head `backport-7797-to-stable/8.7`: a cherry-pick of #7797 whose commit keeps the
+  agent co-author/committer) and `camunda/connectors#7366` (head `reb-alpha-main`: a release-branch merge-back
+  whose commits are squash commits of #7250, co-authored by Claude). The commit-level markers come from the
+  original PR, not from work done in this PR.
+- **Current state:** git labels them APR. In the manual check they are marked `unclear` with the note
+  "backport" or "release sync" until the group decides.
+- **Related point:** a human-opened PR whose commits were written with a local agent (co-author trailer)
+  counts as agent-authored under the paper's definition; the manual verdicts follow that definition.
+- **Decision needed:** should backport / branch-sync PRs (head names like `backport-*`, `*-to-stable/*`,
+  release merge-backs) be excluded from both groups in the main study, as mixed-like duplicates?
