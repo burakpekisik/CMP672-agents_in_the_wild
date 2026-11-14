@@ -3,7 +3,7 @@
 Usage: python -m agents_in_the_wild.pilot.classify   (or: make pilot-classify)
 
 Outputs (data/pilot/processed/)
-  pr_classified.csv      one row per scanned PR, with the scope filter that removed it (if any) and labels
+  pr_classified.csv.gz   one row per scanned PR (gzip), with the scope filter that removed it and labels
   repo_summary.csv       per repository label counts (all, build-only, ci-only) and eligibility
   eligibility_curve.csv  repos_inspected, eligible_so_far in rank order (scan status ok only)
   apr_by_agent.csv       APR counts per agent tool under both commit thresholds
@@ -171,9 +171,9 @@ def classify_pr(rank: int, repo: str, pr: dict) -> dict:
         }
     )
     for th in config.APR_COMMIT_THRESHOLDS:
-        row[f"label_{th}"] = (
-            main["label"] if th == config.APR_COMMIT_THRESHOLD else author_type(pr, th)["label"]
-        )
+        res = main if th == config.APR_COMMIT_THRESHOLD else author_type(pr, th)
+        row[f"label_{th}"] = res["label"]
+        row[f"agent_tool_{th}"] = res.get("agent_tool")
     row["first_author_is_bot"] = default_bots().is_bot(
         pr["commits"][0]["author_name"], pr["commits"][0]["author_email"]
     )
@@ -183,7 +183,8 @@ def classify_pr(rank: int, repo: str, pr: dict) -> dict:
 def load_scans() -> tuple[pd.DataFrame, list[dict]]:
     order = pd.read_csv(config.PILOT_PROCESSED / "pilot_order.csv")
     log = pd.read_csv(config.PILOT_RAW / "scan_log.csv")
-    order = order[order["rank"] <= config.PILOT_N].merge(log[["rank", "status"]], on="rank", how="left")
+    # repositories attempted so far (scan_log has one row per attempted repository)
+    order = order[order["rank"] <= config.PILOT_N].merge(log[["rank", "status"]], on="rank", how="inner")
     rows = []
     for r in order[order["status"] == "ok"].itertuples():
         f = SCAN_DIR / f"{repo_slug(r.owner, r.name)}.jsonl"
@@ -225,7 +226,7 @@ def main() -> None:
     order, rows = load_scans()
     prs = pd.DataFrame(rows)
     out_dir = config.PILOT_PROCESSED
-    prs.to_csv(out_dir / "pr_classified.csv", index=False)
+    prs.to_csv(out_dir / "pr_classified.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
 
     # filter counts
     remaining, fc = len(prs), []
@@ -254,13 +255,7 @@ def main() -> None:
     by_agent = []
     for th in config.APR_COMMIT_THRESHOLDS:
         a = ins[ins[f"label_{th}"] == "apr"]
-        tools = a["agent_tool"].fillna("unknown") if th == config.APR_COMMIT_THRESHOLD else None
-        if tools is None:  # agent tool for PRs that are APR only under the alternative threshold
-            tools = a.apply(
-                lambda r: r["agent_tool"] if isinstance(r["agent_tool"], str) else "see_marked_commits",
-                axis=1,
-            )
-        for tool, n in tools.value_counts().items():
+        for tool, n in a[f"agent_tool_{th}"].fillna("unknown").value_counts().items():
             by_agent.append({"threshold": th, "agent_tool": tool, "apr": int(n)})
     pd.DataFrame(by_agent).to_csv(out_dir / "apr_by_agent.csv", index=False)
 

@@ -396,7 +396,7 @@ def suggestion_paragraph(mixed_all: int, cs: dict) -> str:
 
 def main() -> None:
     VAL.mkdir(parents=True, exist_ok=True)
-    prs = pd.read_csv(config.PILOT_PROCESSED / "pr_classified.csv")
+    prs = pd.read_csv(config.PILOT_PROCESSED / "pr_classified.csv.gz", low_memory=False)
     ins = prs[prs["in_scope"]].copy()
     order = pd.read_csv(config.PILOT_PROCESSED / "pilot_order.csv")
     default_branches = {f"{r.owner}/{r.name}": r.default_branch for r in order.itertuples()}

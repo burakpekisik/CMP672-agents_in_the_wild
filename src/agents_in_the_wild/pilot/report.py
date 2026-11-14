@@ -31,7 +31,7 @@ def _read_json(path):
 def build_summary() -> dict:
     funnel = _read_json(P / "funnel.json")
     log = pd.read_csv(config.PILOT_RAW / "scan_log.csv")
-    prs = pd.read_csv(P / "pr_classified.csv")
+    prs = pd.read_csv(P / "pr_classified.csv.gz", low_memory=False)
     summ = pd.read_csv(P / "repo_summary.csv")
     curve = pd.read_csv(P / "eligibility_curve.csv")
     by_agent = pd.read_csv(P / "apr_by_agent.csv")
