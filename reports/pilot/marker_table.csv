@@ -1,0 +1,249 @@
+level,tool,tool_kind,field,match_type,pattern,extension,source
+build_ci,Maven,build,path,basename,pom.xml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Maven,build,path,under_dir,.mvn,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Maven,build,path,basename,mvnw,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Maven,build,path,basename,mvnw.cmd,True,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,basename,*.gradle,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,basename,*.gradle.kts,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,basename,gradle.properties,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,under_dir,gradle/wrapper,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,path_suffix,gradle/libs.versions.toml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,basename,gradlew,True,docs/tasks/pilot/T03_heuristics.md
+build_ci,Gradle,build,path,basename,gradlew.bat,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Go,build,path,basename,go.mod,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Go,build,path,basename,go.work,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Go,build,path,basename,.goreleaser.yml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Go,build,path,basename,.goreleaser.yaml,True,docs/tasks/pilot/T03_heuristics.md
+build_ci,Make,build,path,basename,Makefile,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Make,build,path,basename,GNUmakefile,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Make,build,path,basename,*.mk,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,Dockerfile*,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,*.Dockerfile,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,docker-compose*.yml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,docker-compose*.yaml,True,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,compose*.yml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,Containers,build,path,basename,compose*.yaml,True,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,under_root_dir,.github/workflows,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,under_root_dir,.github/actions,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,basename,.gitlab-ci.yml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,basename,Jenkinsfile,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,under_dir,.circleci,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,basename,.travis.yml,False,docs/tasks/pilot/T03_heuristics.md
+build_ci,CI,ci,path,basename,azure-pipelines.yml,False,docs/tasks/pilot/T03_heuristics.md
+strong,abacus,coding_agent,author/committer/coauthor email,exact,agent@abacus.ai,False,heuristics-json/abacus.json
+strong,aider,coding_agent,author/committer/coauthor email,exact,aider@aider.chat,False,heuristics-json/aider.json
+strong,amp,coding_agent,author/committer/coauthor email,exact,amp@ampcode.com,False,heuristics-json/amp.json
+strong,chatgpt,coding_agent,author/committer/coauthor email,exact,chatgpt@chatgpt.com,False,heuristics-json/chatgpt.json
+strong,chatgpt,coding_agent,author/committer/coauthor email,exact,chatgpt@no-reply.com,False,heuristics-json/chatgpt.json
+strong,chatgpt,coding_agent,author/committer/coauthor email,exact,chatgpt@openai.com,False,heuristics-json/chatgpt.json
+strong,claude_code,coding_agent,author/committer/coauthor email,exact,assistant@anthropic.com,False,heuristics-json/claude_code.json
+strong,claude_code,coding_agent,author/committer/coauthor email,exact,claude@anthropic.com,False,heuristics-json/claude_code.json
+strong,claude_code,coding_agent,author/committer/coauthor email,exact,noreply@anthropic.com,False,heuristics-json/claude_code.json
+strong,cline,coding_agent,author/committer/coauthor email,exact,cline@example.com,False,heuristics-json/cline.json
+strong,codex,coding_agent,author/committer/coauthor email,exact,codex@openai.com,False,heuristics-json/codex.json
+strong,crush,coding_agent,author/committer/coauthor email,exact,crush@charm.land,False,heuristics-json/crush.json
+strong,cursor,coding_agent,author/committer/coauthor email,exact,cursoragent@cursor.com,False,heuristics-json/cursor.json
+strong,fly,coding_agent,author/committer/coauthor email,exact,dev@fly.io,False,heuristics-json/fly.json
+strong,jules,coding_agent,author/committer/coauthor email,exact,jules@users.noreply.github.com,False,heuristics-json/jules.json
+strong,kiro,coding_agent,author/committer/coauthor email,exact,kiro-agent@amazon.com,False,heuristics-json/kiro.json
+strong,kiro,coding_agent,author/committer/coauthor email,exact,kiro-noreply@amazon.com,False,heuristics-json/kiro.json
+strong,kiro,coding_agent,author/committer/coauthor email,exact,kiro@aws.amazon.com,False,heuristics-json/kiro.json
+strong,letta_code,coding_agent,author/committer/coauthor email,exact,noreply@letta.com,False,heuristics-json/letta_code.json
+strong,microsoft_amplifier,coding_agent,author/committer/coauthor email,exact,microsoft-amplifier@users.noreply.github.com,False,heuristics-json/microsoft_amplifier.json
+strong,mistral_vibe,coding_agent,author/committer/coauthor email,exact,vibe@mistral.ai,False,heuristics-json/mistral_vibe.json
+strong,ona,coding_agent,author/committer/coauthor email,exact,no-reply@ona.com,False,heuristics-json/ona.json
+strong,opencode,coding_agent,author/committer/coauthor email,exact,noreply@opencode.ai,False,heuristics-json/opencode.json
+strong,openhands,coding_agent,author/committer/coauthor email,exact,openhands@all-hands.dev,False,heuristics-json/openhands.json
+strong,paperclip,coding_agent,author/committer/coauthor email,exact,noreply@paperclip.ing,False,heuristics-json/paperclip.json
+strong,qwen_coder,coding_agent,author/committer/coauthor email,exact,qwen-coder@alibabacloud.com,False,heuristics-json/qwen_coder.json
+strong,roo_code,coding_agent,author/committer/coauthor email,exact,roomote@roocode.com,False,heuristics-json/roo_code.json
+strong,sketch,coding_agent,author/committer/coauthor email,exact,hello@sketch.dev,False,heuristics-json/sketch.json
+strong,verdent,coding_agent,author/committer/coauthor email,exact,noreply@verdent.ai,False,heuristics-json/verdent.json
+strong,verdent,coding_agent,author/committer/coauthor email,exact,verdent@verdent.ai,False,heuristics-json/verdent.json
+strong,warp,coding_agent,author/committer/coauthor email,exact,noreply@warp.dev,False,heuristics-json/warp.json
+strong,windsurf,coding_agent,author/committer/coauthor email,exact,cascade@windsurf.ai,False,heuristics-json/windsurf.json
+strong,abacus,coding_agent,identity,account (noreply email or [bot]; derived),abacus-ai-automation,False,heuristics-json/abacus.json
+strong,aider,coding_agent,identity,account ([bot] only; derived),aider,False,heuristics-json/aider.json
+strong,chatgpt,coding_agent,identity,account ([bot] only; derived),ChatGPT,False,heuristics-json/chatgpt.json
+strong,claude_code,coding_agent,identity,account ([bot] only; proposed),claude,False,configs/agent_accounts.csv (prior_knowledge)
+strong,cline,coding_agent,identity,account ([bot] only; derived),cline,False,heuristics-json/cline.json
+strong,codegen,coding_agent,identity,account (noreply email or [bot]; derived),codegen-sh,False,heuristics-json/codegen.json
+strong,coderabbit,review_assistant,identity,account ([bot] only; derived),coderabbit,False,heuristics-json/coderabbit.json
+strong,coderabbit,review_assistant,identity,account ([bot] only; proposed),coderabbitai,False,configs/agent_accounts.csv (prior_knowledge)
+strong,codex,coding_agent,identity,account ([bot] only; proposed),chatgpt-codex-connector,False,configs/agent_accounts.csv (prior_knowledge)
+strong,copilot,coding_agent,identity,account (noreply email or [bot]; proposed),Copilot,False,configs/agent_accounts.csv (prior_knowledge)
+strong,copilot,coding_agent,identity,account (noreply email or [bot]; derived),copilot-swe-agent,False,heuristics-json/copilot.json
+strong,cursor,coding_agent,identity,account ([bot] only; derived),cursor,False,heuristics-json/cursor.json
+strong,deepsource,review_assistant,identity,account (noreply email or [bot]; derived),deepsource-autofix,False,heuristics-json/deepsource.json
+strong,devin,coding_agent,identity,account (noreply email or [bot]; derived),devin-ai-integration,False,heuristics-json/devin.json
+strong,factory_droid,coding_agent,identity,account (noreply email or [bot]; derived),factory-droid,False,heuristics-json/factory_droid.json
+strong,gemini,coding_agent,identity,account (noreply email or [bot]; derived),gemini-cli,False,heuristics-json/gemini.json
+strong,gemini,review_assistant,identity,account (noreply email or [bot]; proposed),gemini-code-assist,False,configs/agent_accounts.csv (heuristics_override)
+strong,gpt_engineer,coding_agent,identity,account (noreply email or [bot]; derived),gpt-engineer,False,heuristics-json/gpt_engineer.json
+strong,gru,coding_agent,identity,account (noreply email or [bot]; derived),gru-agent,False,heuristics-json/gru.json
+strong,jules,coding_agent,identity,account (noreply email or [bot]; derived),google-labs-jules,False,heuristics-json/jules.json
+strong,junie,coding_agent,identity,account (noreply email or [bot]; derived),jetbrains-junie,False,heuristics-json/junie.json
+strong,junie,coding_agent,identity,account ([bot] only; derived),junie,False,heuristics-json/junie.json
+strong,langchain_open_swe,coding_agent,identity,account (noreply email or [bot]; derived),open-swe,False,heuristics-json/langchain_open_swe.json
+strong,opencode,coding_agent,identity,account (noreply email or [bot]; derived),opencode-agent,False,heuristics-json/opencode.json
+strong,openhands,coding_agent,identity,account (noreply email or [bot]; derived),openhands-agent,False,heuristics-json/openhands.json
+strong,qwen_coder,coding_agent,identity,account (noreply email or [bot]; derived),Qwen-Coder,False,heuristics-json/qwen_coder.json
+strong,roo_code,coding_agent,identity,account ([bot] only; derived),roomote,False,heuristics-json/roo_code.json
+strong,roo_code,coding_agent,identity,account (noreply email or [bot]; derived),roomote-agent,False,heuristics-json/roo_code.json
+strong,sentry_seer,review_assistant,identity,account (noreply email or [bot]; derived),seer-by-sentry,False,heuristics-json/sentry_seer.json
+strong,sourcery,review_assistant,identity,account (noreply email or [bot]; derived),sourcery-ai,False,heuristics-json/sourcery.json
+strong,sweep,coding_agent,identity,account (noreply email or [bot]; derived),sweep-ai,False,heuristics-json/sweep.json
+strong,windsurf,coding_agent,identity,account (noreply email or [bot]; derived),windsurf-bot,False,heuristics-json/windsurf.json
+strong,claude_code,coding_agent,message,regex,Generated with \[?Claude Code,False,configs/study.toml
+strong,claude_code,coding_agent,branch,prefix,claude/,False,heuristics-json + patterns/branches.csv
+strong,claude_code,coding_agent,branch,prefix,claudecode/,False,heuristics-json + patterns/branches.csv
+strong,codegen,coding_agent,branch,prefix,codegen-bot/,False,heuristics-json + patterns/branches.csv
+strong,coderabbit,review_assistant,branch,prefix,coderabbit/,False,heuristics-json + patterns/branches.csv
+strong,codex,coding_agent,branch,prefix,codex/,False,heuristics-json + patterns/branches.csv
+strong,copilot,coding_agent,branch,prefix,copilot/,False,heuristics-json + patterns/branches.csv
+strong,cursor,coding_agent,branch,prefix,cursor/,False,heuristics-json + patterns/branches.csv
+strong,devin,coding_agent,branch,prefix,devin/,False,heuristics-json + patterns/branches.csv
+strong,goose,coding_agent,branch,prefix,goose/,False,heuristics-json + patterns/branches.csv
+strong,gru,coding_agent,branch,prefix,gru/,False,heuristics-json + patterns/branches.csv
+strong,jules,coding_agent,branch,prefix,jules/,False,heuristics-json + patterns/branches.csv
+strong,junie,coding_agent,branch,prefix,jetbrains_junie,False,heuristics-json + patterns/branches.csv
+strong,langchain_open_swe,coding_agent,branch,prefix,open-swe/,False,heuristics-json + patterns/branches.csv
+strong,opencode,coding_agent,branch,prefix,opencode/,False,heuristics-json + patterns/branches.csv
+strong,openhands,coding_agent,branch,prefix,openhands/,False,heuristics-json + patterns/branches.csv
+strong,serena,coding_agent,branch,prefix,serena/,False,heuristics-json + patterns/branches.csv
+strong,sourcery,review_assistant,branch,prefix,sourcery-ai/,False,heuristics-json + patterns/branches.csv
+strong,sweep,coding_agent,branch,prefix,sweep/,False,heuristics-json + patterns/branches.csv
+strong,windsurf,coding_agent,branch,prefix,windsurf-bot/,False,heuristics-json + patterns/branches.csv
+strong,amp,coding_agent,label,regex,^amp$,False,heuristics-json + patterns/labels.csv
+strong,codex,coding_agent,label,regex,codex,False,heuristics-json + patterns/labels.csv
+strong,generic,coding_agent,label,regex,ai-generated,False,heuristics-json + patterns/labels.csv
+strong,langchain_open_swe,coding_agent,label,regex,open-swe,False,heuristics-json + patterns/labels.csv
+weak,abacus,coding_agent,author/committer/coauthor name,agent-mining,abacus-ai-automation[bot],False,heuristics-json/abacus.json
+weak,aider,coding_agent,author/committer/coauthor name,agent-mining,aider,False,heuristics-json/aider.json
+weak,chatgpt,coding_agent,author/committer/coauthor name,agent-mining,ChatGPT,False,heuristics-json/chatgpt.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude,False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (GLM-4.6),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (GLM-4.7),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (MiniMax-M2.1),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (glm-4.6),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (glm-4.7),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (kimi-for-coding),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude (kimi-k2.5),False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude Haiku 4.5,False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude Opus 4.5,False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude Opus 4.6,False,heuristics-json/claude_code.json
+weak,claude_code,coding_agent,author/committer/coauthor name,agent-mining,Claude Sonnet 4.5,False,heuristics-json/claude_code.json
+weak,cline,coding_agent,author/committer/coauthor name,agent-mining,cline,False,heuristics-json/cline.json
+weak,codegen,coding_agent,author/committer/coauthor name,agent-mining,codegen-sh,False,heuristics-json/codegen.json
+weak,coderabbit,review_assistant,author/committer/coauthor name,agent-mining,coderabbit,False,heuristics-json/coderabbit.json
+weak,codex,coding_agent,author/committer/coauthor name,agent-mining,Codex (gpt-5.2-codex),False,heuristics-json/codex.json
+weak,copilot,coding_agent,author/committer/coauthor name,agent-mining,Copilot,False,heuristics-json/copilot.json
+weak,copilot,coding_agent,author/committer/coauthor name,agent-mining,copilot-swe-agent,False,heuristics-json/copilot.json
+weak,cursor,coding_agent,author/committer/coauthor name,agent-mining,cursor,False,heuristics-json/cursor.json
+weak,deepsource,review_assistant,author/committer/coauthor name,agent-mining,deepsource-autofix,False,heuristics-json/deepsource.json
+weak,devin,coding_agent,author/committer/coauthor name,agent-mining,devin-ai-integration,False,heuristics-json/devin.json
+weak,factory_droid,coding_agent,author/committer/coauthor name,agent-mining,factory-droid[bot],False,heuristics-json/factory_droid.json
+weak,gemini,coding_agent,author/committer/coauthor name,agent-mining,Gemini 2.5 Flash,False,heuristics-json/gemini.json
+weak,gemini,coding_agent,author/committer/coauthor name,agent-mining,Gemini 2.5 Pro,False,heuristics-json/gemini.json
+weak,gemini,coding_agent,author/committer/coauthor name,agent-mining,gemini-cli,False,heuristics-json/gemini.json
+weak,gemini,coding_agent,author/committer/coauthor name,agent-mining,gemini-code-assist,False,heuristics-json/gemini.json
+weak,generic,coding_agent,author/committer/coauthor name,agent-mining,AI [Aa]ssistant,False,heuristics-json/generic.json
+weak,gpt_engineer,coding_agent,author/committer/coauthor name,agent-mining,gpt-engineer,False,heuristics-json/gpt_engineer.json
+weak,gru,coding_agent,author/committer/coauthor name,agent-mining,gru-agent,False,heuristics-json/gru.json
+weak,jules,coding_agent,author/committer/coauthor name,agent-mining,google-labs-jules,False,heuristics-json/jules.json
+weak,junie,coding_agent,author/committer/coauthor name,agent-mining,jetbrains-junie,False,heuristics-json/junie.json
+weak,junie,coding_agent,author/committer/coauthor name,agent-mining,junie,False,heuristics-json/junie.json
+weak,kilo_code,coding_agent,author/committer/coauthor name,agent-mining,Kilo Code,False,heuristics-json/kilo_code.json
+weak,langchain_open_swe,coding_agent,author/committer/coauthor name,agent-mining,open-swe,False,heuristics-json/langchain_open_swe.json
+weak,opencode,coding_agent,author/committer/coauthor name,agent-mining,opencode-agent,False,heuristics-json/opencode.json
+weak,openhands,coding_agent,author/committer/coauthor name,agent-mining,openhands-agent,False,heuristics-json/openhands.json
+weak,qwen_coder,coding_agent,author/committer/coauthor name,agent-mining,Qwen-Coder,False,heuristics-json/qwen_coder.json
+weak,roo_code,coding_agent,author/committer/coauthor name,agent-mining,Roo Code,False,heuristics-json/roo_code.json
+weak,roo_code,coding_agent,author/committer/coauthor name,agent-mining,roomote,False,heuristics-json/roo_code.json
+weak,roo_code,coding_agent,author/committer/coauthor name,agent-mining,roomote-agent,False,heuristics-json/roo_code.json
+weak,sentry_seer,review_assistant,author/committer/coauthor name,agent-mining,seer-by-sentry,False,heuristics-json/sentry_seer.json
+weak,sourcery,review_assistant,author/committer/coauthor name,agent-mining,sourcery-ai,False,heuristics-json/sourcery.json
+weak,sweep,coding_agent,author/committer/coauthor name,agent-mining,sweep-ai,False,heuristics-json/sweep.json
+weak,windsurf,coding_agent,author/committer/coauthor name,agent-mining,windsurf-bot,False,heuristics-json/windsurf.json
+bot,dependabot,bot,login/name/email,regex,dependabot\[bot\],False,patterns/bots.csv
+bot,github actions,bot,login/name/email,regex,github-actions\[bot\],False,patterns/bots.csv
+bot,github actions,bot,login/name/email,regex,gh-action-bump-version@users.noreply.github.com,False,patterns/bots.csv
+bot,microsoft,bot,login/name/email,regex,microsoft-github-policy-service\[bot\],False,patterns/bots.csv
+bot,renovate,bot,login/name/email,regex,renovate\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Microsoft Open Source,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,omahs,False,patterns/bots.csv
+bot,snyk,bot,login/name/email,regex,snyk-bot,False,patterns/bots.csv
+bot,renovate,bot,login/name/email,regex,Renovate Bot,False,patterns/bots.csv
+bot,microsoft,bot,login/name/email,regex,microsoft-github-operations\[bot\],False,patterns/bots.csv
+bot,microsoft,bot,login/name/email,regex,msftbot\[bot\],False,patterns/bots.csv
+bot,microsoft,bot,login/name/email,regex,Microsoft GitHub User,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet-maestro\[bot\],False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet bot,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet-policy-service\[bot\],False,patterns/bots.csv
+bot,azure,bot,login/name/email,regex,Azure SDK Bot,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet-bot,False,patterns/bots.csv
+bot,github actions,bot,login/name/email,regex,GitHub Action,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet-maestro-bot,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,DotNet Bot,False,patterns/bots.csv
+bot,dotnet,bot,login/name/email,regex,dotnet-maestro,False,patterns/bots.csv
+bot,github actions,bot,login/name/email,regex,github-actions,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,GitStart,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,ImgBotApp,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,github-action-benchmark,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,integration-test@airbyte.io,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,ASP.NET CI,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,PyTorch MergeBot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Mattermost Build,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Fluent UI Build,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Crowdin Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,repo-visualizer,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,dotnet-bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,getsentry-bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,QUIC Dev Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,xerial-bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Azure SDK for Python bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,stainless-app\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Travis CI User,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,octo-sts\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,kodiakhq\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Calypso Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,pytorchbot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,QUIC Dev\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Loc Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,GitHub Actions,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,UI Fabric Build Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Azure CLI Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,semantic-release-bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Turbobot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,getsantry\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,dependabot-preview\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,PyTorch UpdateBot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,microsoft-github-policy-service\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,bott@conexco.com,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,release-please\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,GitHub Actions Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Docusaurus bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,vellum-automation\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,unified-ci-app\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Calcom Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,scala-steward-wvlet\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,mergify\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,WhiteSource Renovate,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,penify-dev\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,enzyme-ci-bot\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,NuGet Team Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,support@kodexa.com,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Bff Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Facebook Community Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,release-automation-rllyy97@microsoft.com,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Mend Renovate,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,fern-api\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,GitHub Design Systems Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,primer\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,SXS Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,gcf-owl-bot\[bot\],False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Sentry Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,Release Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,ASP.NET Push Bot,False,patterns/bots.csv
+bot,Bot,bot,login/name/email,regex,sentry-autofix\[bot\],False,patterns/bots.csv
+bot,bot_suffix,bot,login/name/email,suffix,[bot],False,docs/tasks/pilot/T03_heuristics.md

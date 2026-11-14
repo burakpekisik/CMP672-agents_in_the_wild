@@ -3,7 +3,7 @@ PY := uv run python
 AGENT_MINING_URL := https://github.com/labri-progress/agent-mining
 AGENT_MINING_COMMIT := 7641d3a
 
-.PHONY: help setup external check test lint
+.PHONY: help setup external check test lint pilot-markers
 
 help:  ## Show available targets
 	@grep -E '^[a-z_-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -24,3 +24,6 @@ test:  ## Run unit tests
 lint:  ## Lint and check formatting
 	uv run ruff check src tests
 	uv run ruff format --check src tests
+
+pilot-markers:  ## T03: write reports/pilot/marker_table.csv
+	$(PY) -m agents_in_the_wild.pilot.marker_table
