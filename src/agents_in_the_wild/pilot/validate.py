@@ -44,14 +44,19 @@ def gh_get(path: str, paginate: bool = False):
         return json.loads(cache.read_text(encoding="utf-8"))
     cmd = ["gh", "api", "-H", "Accept: application/vnd.github+json", path]
     if paginate:
-        cmd += ["--paginate", "--slurp"]
+        cmd += ["--paginate"]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     if proc.returncode != 0:
         data = {"_error": proc.stderr.strip()[-300:]}
+    elif paginate:  # pages are printed as consecutive JSON arrays
+        data, dec, pos, text = [], json.JSONDecoder(), 0, proc.stdout.strip()
+        while pos < len(text):
+            page, pos = dec.raw_decode(text, pos)
+            data.extend(page)
+            while pos < len(text) and text[pos].isspace():
+                pos += 1
     else:
         data = json.loads(proc.stdout)
-        if paginate:  # --slurp returns a list of pages
-            data = [item for page in data for item in page]
     CACHE.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(data), encoding="utf-8")
     return data
@@ -250,6 +255,13 @@ def summarize(cc: pd.DataFrame) -> dict:
         "merged_proxy_true_pos": int(((cc["merged_proxy"]) & (cc["api_merged"] == True)).sum()),  # noqa: E712
         "merged_proxy_false_pos": int(((cc["merged_proxy"]) & (cc["api_merged"] == False)).sum()),  # noqa: E712
         "merged_proxy_false_neg": int(((~cc["merged_proxy"]) & (cc["api_merged"] == True)).sum()),  # noqa: E712
+        "merged_proxy_false_neg_non_default_base": int(
+            ((~cc["merged_proxy"]) & (cc["api_merged"] == True) & cc["base_not_default"]).sum()  # noqa: E712
+        ),
+        "naive_missing_merge_parent": int(
+            ((ok["naive_missing"] > 0) & (ok["range_base"] == "merge_parent")).sum()
+        ),
+        "naive_missing_n": int((ok["naive_missing"] > 0).sum()),
         "in_window_share_git": share(cc["git_in_window"]),
         "in_window_share_api": share(cc["api_in_window"]),
         "window_agreement": share(cc["git_in_window"] == cc["api_in_window"]),
@@ -277,7 +289,10 @@ def fmt(x) -> str:
     return str(x)
 
 
-def write_report(prec: dict, cs: dict, mixed_all: int, mixed_s: pd.DataFrame, cc: pd.DataFrame) -> None:
+def write_report(
+    prec: dict, cs: dict, mixed_all: int, mixed_s: pd.DataFrame, cc: pd.DataFrame, prec_sample: pd.DataFrame
+) -> None:
+    prec_repos = ", ".join(f"{r} ({n})" for r, n in prec_sample["repo"].value_counts().items())
     p_line = (
         f"**{prec['precision']:.1%}** (Wilson 95% CI {prec['ci95'][0]:.1%}–{prec['ci95'][1]:.1%}), "
         f"n = {prec['n']} (agent {prec['agent']}, not_agent {prec['not_agent']}); unclear {prec['unclear']}"
@@ -296,7 +311,16 @@ def write_report(prec: dict, cs: dict, mixed_all: int, mixed_s: pd.DataFrame, cc
         ]
     ]
     leak_ex = cc[cc["safe_extra"].fillna(0) > 0][
-        ["pr_url", "git_label", "range_base", "git_commits", "api_commit_list", "safe_extra", "safe_missing"]
+        [
+            "pr_url",
+            "git_label",
+            "range_base",
+            "git_commits",
+            "api_commit_list",
+            "safe_extra",
+            "safe_missing",
+            "base_not_default",
+        ]
     ]
     md = f"""# Pilot validation report (T06)
 
@@ -307,6 +331,8 @@ All numbers are computed by `python -m agents_in_the_wild.pilot.validate` from `
 ## 6.1 APR precision (manual)
 
 Sample: {prec["sample_size"]} APRs drawn with seed {config.SEED} (`validation/pilot/apr_precision_sample.csv`).
+The sample mirrors the APR population, which is concentrated in few repositories; repositories in the sample:
+{prec_repos}.
 
 Precision = agent / (agent + not_agent): {p_line}.
 
@@ -331,11 +357,11 @@ For the naive range only the size is known, so "extra" means more commits than t
 | Check | Value |
 |---|---|
 | API `state = closed` among PRs without a merge ref | {fmt(cs["state_closed_share"])} |
-| `merged_proxy` agrees with API `merged` | {fmt(cs["merged_proxy_agreement"])} (TP {cs["merged_proxy_true_pos"]}, FP {cs["merged_proxy_false_pos"]}, FN {cs["merged_proxy_false_neg"]}) |
+| `merged_proxy` agrees with API `merged` | {fmt(cs["merged_proxy_agreement"])} (TP {cs["merged_proxy_true_pos"]}, FP {cs["merged_proxy_false_pos"]}, FN {cs["merged_proxy_false_neg"]}, of which {cs["merged_proxy_false_neg_non_default_base"]} merged into a non-default branch) |
 | Inside the study window by first commit author date (git) | {fmt(cs["in_window_share_git"])} |
 | Inside the study window by API `created_at` | {fmt(cs["in_window_share_api"])} |
 | Agreement of the two window decisions | {fmt(cs["window_agreement"])} |
-| Median days from first commit to PR creation | {fmt(cs["median_created_minus_first_commit_days"])} |
+| Median days from first commit to PR creation | {days(cs["median_created_minus_first_commit_days"])} |
 | Draft PRs (not visible in git) | {fmt(cs["draft_share"])} |
 | Base branch is not the default branch | {fmt(cs["base_not_default_share"])} |
 
@@ -369,6 +395,10 @@ the final sample is collected through the API. The cross-check sample is small; 
     out.write_text(md, encoding="utf-8")
 
 
+def days(x) -> str:
+    return "NOT AVAILABLE" if x is None else f"{x:g}"
+
+
 def leakage_paragraph(cs: dict, leak_ex: pd.DataFrame) -> str:
     if cs["leakage_share_naive"] is None:
         return "NOT AVAILABLE (no API commit lists)."
@@ -377,18 +407,24 @@ def leakage_paragraph(cs: dict, leak_ex: pd.DataFrame) -> str:
         f"sampled PRs contain more commits than the API lists; with the leakage-safe range (also excluding other "
         f"branch tips and earlier PR heads, and using the pre-merge target state for merged PRs) the share is "
         f"{fmt(cs['leakage_share_safe'])}. The naive range also misses commits in "
-        f"{fmt(cs['missing_share_naive'])} of the PRs, mostly merge-committed PRs whose head is already on the "
-        f"default branch (empty naive range), versus {fmt(cs['missing_share_safe'])} for the leakage-safe range."
+        f"{fmt(cs['missing_share_naive'])} of the PRs ({cs['naive_missing_merge_parent']} of these "
+        f"{cs['naive_missing_n']} are merge-committed PRs whose head is already on the default branch, giving an "
+        f"empty naive range), versus {fmt(cs['missing_share_safe'])} for the leakage-safe range."
     )
     if len(leak_ex):
-        s += f" Remaining leakage cases are listed in `validation/pilot/crosscheck.csv` ({len(leak_ex)} PRs)."
+        nb = int(leak_ex["base_not_default"].sum())
+        s += (
+            f" {len(leak_ex)} PR(s) still show extra commits with the leakage-safe range; {nb} of them target a "
+            f"branch other than the default branch, which git cannot see (`validation/pilot/crosscheck.csv`)."
+        )
     return s
 
 
 def suggestion_paragraph(mixed_all: int, cs: dict) -> str:
     return (
         f"{mixed_all} in-scope build/CI PRs carry a Copilot co-author trailer only through accepted review "
-        f"suggestions (`Apply suggestion…` commits). Counting such commits as agent markers would turn these "
+        f'suggestions (`Apply suggestion…` commits, and "Update <file>" or "Potential fix for pull request '
+        f'finding" commits co-authored by the Copilot code-review identity; open question Q7). Counting such commits as agent markers would turn these '
         f"human-authored PRs into agent PRs; the pilot labels them mixed and excludes them from both groups. "
         f"The manual sample in `validation/pilot/mixed_sample.csv` confirms or refutes this reading."
     )
@@ -423,7 +459,7 @@ def main() -> None:
     cc.to_csv(VAL / "crosscheck.csv", index=False)
     cs = summarize(cc)
     (VAL / "crosscheck_summary.json").write_text(json.dumps(cs, indent=2) + "\n", encoding="utf-8")
-    write_report(prec, cs, len(mixed_sugg), mixed_s, cc)
+    write_report(prec, cs, len(mixed_sugg), mixed_s, cc, prec_sample)
     print(json.dumps({"precision": prec, "crosscheck": cs}, indent=1))
 
 
