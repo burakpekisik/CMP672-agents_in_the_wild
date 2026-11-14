@@ -1,0 +1,11 @@
+# Direct dependencies (Python >= 3.11; created with Python 3.13 via uv)
+pandas==3.1.1
+pytest==9.2.0
+# Transitive, pinned for reproducibility
+iniconfig==2.3.1
+numpy==2.5.4
+packaging==26.3
+pluggy==1.7.0
+pygments==2.21.0
+python-dateutil==4.0.0
+tzdata==2026.6
