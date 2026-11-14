@@ -3,7 +3,7 @@ PY := uv run python
 AGENT_MINING_URL := https://github.com/labri-progress/agent-mining
 AGENT_MINING_COMMIT := 7641d3a
 
-.PHONY: help setup external check test lint pilot-markers pilot-select
+.PHONY: help setup external check test lint pilot-markers pilot-select pilot-scan pilot-inspect pilot-classify pilot-validate pilot-report pilot
 
 help:  ## Show available targets
 	@grep -E '^[a-z_-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -30,3 +30,20 @@ pilot-markers:  ## T03: write reports/pilot/marker_table.csv
 
 pilot-select:  ## T02: repository metadata (GraphQL) -> funnel, java_go_repos.csv, pilot_order.csv
 	$(PY) -m agents_in_the_wild.pilot.select_repos
+
+pilot-scan:  ## T04: git-only PR scan of the first PILOT_N repositories (resumable)
+	$(PY) -m agents_in_the_wild.pilot.scan.run_scan
+
+pilot-inspect:  ## T04: example PR records, own-range subjects, observed agent identities
+	$(PY) -m agents_in_the_wild.pilot.scan.inspect_scan
+
+pilot-classify:  ## T05: classify PRs, repo summary, eligibility curve
+	$(PY) -m agents_in_the_wild.pilot.classify
+
+pilot-validate:  ## T06: validation samples, git-vs-API cross-check, precision
+	$(PY) -m agents_in_the_wild.pilot.validate
+
+pilot-report:  ## T07: pilot_summary.json, pilot_report.md, figure, paper paragraph
+	$(PY) -m agents_in_the_wild.pilot.report
+
+pilot: pilot-markers pilot-select pilot-scan pilot-classify pilot-validate pilot-report  ## Whole pilot, in order
