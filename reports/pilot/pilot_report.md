@@ -16,7 +16,7 @@ Repository metadata collected 2026-11-14; git scan 2026-11-14 – 2026-11-14.
 | 2, 13 | [X]% verified APR precision | 100.0% | validation.apr_precision |
 | 2, 13, 18 | [X] eligible repos in the first [X] inspected | 113 of 298 | eligibility.eligible / eligibility.repos_inspected |
 | 10 | Funnel 10,278 → 1,269 | 10,278 → 1,202 | funnel |
-| 13 | Squash-merge leakage | naive 8.0% vs. leakage-safe 4.0% of sampled PRs | validation_report.md |
+| 13 | Squash-merge leakage | naive 12.0% vs. leakage-safe 4.0% of sampled PRs | validation_report.md |
 | 13 | Copilot-suggestion noise | 115 mixed PRs | prs.mixed_copilot_suggestion |
 
 - **Slide 2:** "Git Pilot: 10,129 agent PRs & 13,634 human PRs across 113 eligible repos (100.0% precision)."
@@ -117,7 +117,7 @@ The final study should cap or weight per-repository contributions.
 ## Validation (T06)
 
 - APR precision: 100.0% (95% CI 88.6%–100.0%; n = 30 of a sample of 30; status: complete).
-- Commit-range leakage in the cross-check sample (n = 50): naive range 8.0%,
+- Commit-range leakage in the cross-check sample (n = 50): naive range 12.0%,
   leakage-safe range 4.0%.
 - Details: `reports/pilot/validation_report.md`.
 

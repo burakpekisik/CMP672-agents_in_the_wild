@@ -16,7 +16,7 @@ requests are, however, highly concentrated: one repository (`github/gh-aw`) cont
 human-authored build/CI pull requests, so the main study must limit per-repository contributions.
 A manual check of 30 randomly drawn agent-authored pull requests confirmed 100.0% of them as agent-authored (Wilson 95% CI 88.6%–100.0%). The pilot exposed two pitfalls. First, deriving a pull request's commits as its head
 minus the current default branch leaks commits of earlier squash-merged pull requests and long-lived branches
-(8.0% of a cross-checked sample of 50 pull requests, versus
+(12.0% of a cross-checked sample of 50 pull requests, versus
 4.0% with a leakage-safe range). Second, accepted Copilot review suggestions add an
 agent co-author to otherwise human pull requests (115 build/CI pull requests), which
 we label as mixed and exclude from both groups. These counts are a feasibility estimate only: git cannot observe
