@@ -5,6 +5,7 @@ description = "Do AI Agents Fail in the Wild? AI agents vs. humans in build and 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "matplotlib>=3.11.2",
     "pandas>=3.1",
 ]
 
@@ -28,3 +29,8 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# report generators contain long Markdown prose templates
+"src/agents_in_the_wild/pilot/validate.py" = ["E501"]
+"src/agents_in_the_wild/pilot/report.py" = ["E501"]
