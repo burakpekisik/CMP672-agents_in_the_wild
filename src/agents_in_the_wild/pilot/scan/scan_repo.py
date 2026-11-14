@@ -113,7 +113,15 @@ def fetch(repo: Path, refspecs: list[str]) -> None:
     ]
     try:
         git(args + refspecs, cwd=repo, timeout=3600)
-    except GitError:
+    except GitError as exc:
+        if "error processing shallow info" in str(exc):
+            # none of these refs has a commit after SHALLOW_SINCE: fetch their tips only
+            git(
+                [a if not a.startswith("--shallow-since") else "--depth=1" for a in args] + refspecs,
+                cwd=repo,
+                timeout=3600,
+            )
+            return
         if len(refspecs) == 1:
             raise
         half = len(refspecs) // 2
