@@ -1,0 +1,16 @@
+# Parameters of the git-only feasibility pilot (docs/tasks/pilot/).
+
+[scan]
+probe_from = "2025-11-01"     # lower bound used to find the first relevant PR number
+shallow_since = "2025-09-01"  # history depth fetched for default branch, branches and PR heads
+pilot_n = 300                 # repositories to inspect, in seeded random order
+workers = 6
+repo_timeout_min = 20
+
+[validation]
+precision_sample = 30
+leakage_sample = 50           # 25 APR + 25 HPR
+
+[prerequisites]
+min_git_version = "2.30"
+min_free_disk_gb = 20

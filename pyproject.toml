@@ -1,0 +1,30 @@
+[project]
+name = "agents-in-the-wild"
+version = "0.1.0"
+description = "Do AI Agents Fail in the Wild? AI agents vs. humans in build and CI tasks (CMP 672, Hacettepe University)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=3.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

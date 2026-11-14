@@ -1,6 +1,6 @@
 """T01: check prerequisites, verify the pinned sampling frame, write reports/environment.txt.
 
-Usage: python -m src.setup_check
+Usage: python -m agents_in_the_wild.setup_check  (or: make check)
 Exits with status 1 and a clear message if a prerequisite is missing.
 The GitHub token is never printed: `gh auth status` output is discarded, only its exit code is used.
 """
@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 
-from src import config
+from agents_in_the_wild import config
 
 
 def _run(cmd: list[str], cwd=None) -> subprocess.CompletedProcess:
@@ -61,8 +61,10 @@ def main() -> int:
 
     gh_line, gh_authed = gh_status()
     if gh_line is None:
-        problems.append("gh (GitHub CLI) is not installed. Install it and run `gh auth login` once "
-                        "(read-only scopes are enough).")
+        problems.append(
+            "gh (GitHub CLI) is not installed. Install it and run `gh auth login` once "
+            "(read-only scopes are enough)."
+        )
     elif not gh_authed:
         problems.append("gh is installed but not authenticated. Run `gh auth login` once.")
 
@@ -85,14 +87,15 @@ def main() -> int:
     else:
         problems.append(f"missing {config.SAMPLING_FRAME_CSV}")
 
-    for p in [config.HEURISTICS_JSON_DIR] + [config.PATTERNS_DIR / f for f in
-                                             ("bots.csv", "branches.csv", "labels.csv")]:
+    for p in [config.HEURISTICS_JSON_DIR] + [
+        config.PATTERNS_DIR / f for f in ("bots.csv", "branches.csv", "labels.csv")
+    ]:
         if not p.exists():
             problems.append(f"missing {p.relative_to(config.ROOT)}")
 
     py_line = f"Python {platform.python_version()} ({platform.python_implementation()})"
     env = [
-        f"run_date_utc: {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}",
+        f"run_date_utc: {dt.datetime.now(dt.UTC).isoformat(timespec='seconds')}",
         f"os: {platform.platform()}",
         f"python: {py_line}",
         f"git: {git_line}",

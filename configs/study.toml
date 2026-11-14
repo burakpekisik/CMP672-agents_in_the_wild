@@ -1,0 +1,26 @@
+# Study-wide definitions shared by every stage (pilot, mining, analysis).
+# Source: the paper's methodology and docs/protocol.md. Change only after group agreement (record an ADR).
+
+[sampling_frame]
+agent_mining_url = "https://github.com/labri-progress/agent-mining"
+agent_mining_commit = "7641d3a"
+expected_rows = 10278
+
+[selection]
+languages = ["Java", "Go"]
+min_stars = 10
+
+[window]
+start = "2026-01-01"   # inclusive
+end = "2026-09-30"     # inclusive
+
+[classification]
+apr_commit_threshold = "gt_half"           # paper: "more than half"; slide 11: ">=50%" (open question Q1)
+apr_commit_thresholds = ["gt_half", "ge_half"]
+
+[eligibility]
+min_apr = 3
+min_hpr = 3
+
+[reproducibility]
+seed = 672
