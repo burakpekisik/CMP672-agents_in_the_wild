@@ -134,30 +134,55 @@ def marker_evidence(pr: dict) -> str:
 
 
 # --- 6.1 / 6.3 samples ------------------------------------------------------------------------
-def manual_sample(df: pd.DataFrame, k: int, path, git_prs) -> pd.DataFrame:
-    """Write a manual verdict sheet once; afterwards keep the file (and the verdicts) as they are."""
-    if path.exists():
-        return pd.read_csv(path)
-    sample = df.sample(n=min(k, len(df)), random_state=config.SEED) if len(df) else df
-    rows = []
-    for r in sample.itertuples():
-        pr = git_prs[(r.repo, r.number)]
-        rows.append(
-            {
-                "pr_url": r.pr_url,
-                "repo": r.repo,
-                "number": r.number,
-                "agent_tool": r.agent_tool,
-                "label": r.label,
-                "marker_evidence": marker_evidence(pr),
-                **api_evidence(r.repo, r.number),
-                "verdict": "",
-                "note": "",
-            }
+def _sample_row(r, git_prs) -> dict:
+    pr = git_prs[(r.repo, r.number)]
+    return {
+        "pr_url": r.pr_url,
+        "repo": r.repo,
+        "number": r.number,
+        "agent_tool": r.agent_tool,
+        "label": r.label,
+        "marker_evidence": marker_evidence(pr),
+        **api_evidence(r.repo, r.number),
+        "verdict": "",
+        "note": "",
+    }
+
+
+def manual_sample(df: pd.DataFrame, k: int, path, git_prs) -> tuple[pd.DataFrame, bool]:
+    """Draw a manual verdict sheet once; later runs keep it and its verdicts. Returns (sheet, changed).
+
+    If the population changes (a rule fix), PRs that left it move to `<name>_dropped.csv` (with their verdicts
+    and the reason) and the sheet is topped up to k with the next PRs of the seeded order; verdicts of the kept
+    PRs are never touched.
+    """
+    if not path.exists():
+        sample = df.sample(n=min(k, len(df)), random_state=config.SEED) if len(df) else df
+        out = pd.DataFrame([_sample_row(r, git_prs) for r in sample.itertuples()])
+        out.to_csv(path, index=False)
+        return out, True
+    cur = pd.read_csv(path, dtype={"verdict": str, "note": str})
+    population = set(df["pr_url"])
+    left = cur[~cur["pr_url"].isin(population)]
+    if left.empty and len(cur) >= min(k, len(df)):
+        return cur, False
+    dropped_path = path.with_name(path.stem + "_dropped.csv")
+    if len(left):
+        left = left.assign(
+            dropped_on=str(pd.Timestamp.now("UTC").date()),
+            dropped_reason="no longer in the sampled population after a rule change",
         )
-    out = pd.DataFrame(rows)
+        old = pd.read_csv(dropped_path) if dropped_path.exists() else pd.DataFrame()
+        pd.concat([old, left], ignore_index=True).to_csv(dropped_path, index=False)
+    kept = cur[cur["pr_url"].isin(population)]
+    used = set(cur["pr_url"]) | (set(pd.read_csv(dropped_path)["pr_url"]) if dropped_path.exists() else set())
+    order = df.sample(frac=1, random_state=config.SEED)
+    extra = order[~order["pr_url"].isin(used)].head(max(0, k - len(kept)))
+    added = pd.DataFrame([_sample_row(r, git_prs) for r in extra.itertuples()])
+    out = pd.concat([kept, added], ignore_index=True)
     out.to_csv(path, index=False)
-    return out
+    print(f"{path.name}: dropped {len(left)}, added {len(added)} (seeded top-up)")
+    return out, True
 
 
 def precision(sample: pd.DataFrame) -> dict:
@@ -165,7 +190,10 @@ def precision(sample: pd.DataFrame) -> dict:
     bad = sorted(set(v) - set(VERDICTS) - {""})
     agent, not_agent, unclear, empty = (int((v == x).sum()) for x in ("agent", "not_agent", "unclear", ""))
     n = agent + not_agent
+    notes = sample["note"].astype("string").fillna("") if "note" in sample else pd.Series(dtype="string")
+    by_claude = int(notes.str.startswith(("Pre-filled by Claude", "Researched by Claude")).sum())
     res = {
+        "verdicts_by_claude": by_claude,
         "sample_size": len(sample),
         "agent": agent,
         "not_agent": not_agent,
@@ -293,10 +321,11 @@ def fmt(x) -> str:
 def write_report(
     prec: dict, cs: dict, mixed_all: int, mixed_s: pd.DataFrame, cc: pd.DataFrame, prec_sample: pd.DataFrame
 ) -> None:
+    mres = precision(mixed_s)
     prec_repos = ", ".join(f"{r} ({n})" for r, n in prec_sample["repo"].value_counts().items())
     p_line = (
         f"**{prec['precision']:.1%}** (Wilson 95% CI {prec['ci95'][0]:.1%}–{prec['ci95'][1]:.1%}), "
-        f"n = {prec['n']} (agent {prec['agent']}, not_agent {prec['not_agent']}); unclear {prec['unclear']}"
+        f"n = {prec['n']} (agent {prec['agent']}, not_agent {prec['not_agent']}); unclear {prec['unclear']}. {prec['verdicts_by_claude']} of the {prec['sample_size']} verdicts were pre-filled by Claude from API evidence (author account and head branch) instead of opening the PR; see the Note column"
         if prec["status"] == "complete"
         else f"**pending manual verdicts** ({prec['missing_verdicts']} of {prec['sample_size']} rows without a "
         f"verdict; fill them in `validation/pilot/apr_precision_sample.xlsx`)"
@@ -377,7 +406,10 @@ an agent label or an agent footer in the body: **{cs["pr_level_marker_missed"]}*
 ## 6.3 Mixed PRs from Copilot review suggestions
 
 Mixed PRs of subtype `copilot_review_suggestion` among in-scope build/CI PRs: **{mixed_all}**;
-{len(mixed_s)} sampled into `validation/pilot/mixed_sample.csv` for manual confirmation.
+{len(mixed_s)} sampled into `validation/pilot/mixed_sample.xlsx` for manual confirmation
+(PRs that left the population after the Q7 rule fix are kept in `validation/pilot/mixed_sample_dropped.csv`).
+Verdicts: not_agent (human PR, mixed label confirmed) {mres["not_agent"]}, agent {mres["agent"]}, unclear {mres["unclear"]},
+missing {mres["missing_verdicts"]}; {mres["verdicts_by_claude"]} of them were filled in by Claude from git and API evidence (see the Note column).
 
 ## Slide 13 insights
 
@@ -451,16 +483,23 @@ def main() -> None:
     need = {(r.repo, r.number) for df in (apr, mixed_sugg, cross) for r in df.itertuples()}
     git_prs = load_git_prs(need)
 
-    prec_sample = manual_sample(apr, config.PRECISION_SAMPLE, VAL / "apr_precision_sample.csv", git_prs)
-    mixed_s = manual_sample(mixed_sugg, 10, VAL / "mixed_sample.csv", git_prs)
-    # verdicts are edited in the .xlsx next to each CSV; copy them in, and create missing workbooks
+    # verdicts are edited in the .xlsx next to each CSV: copy them in before the samples are (re)checked
     for csv_path in verdict_sheets.sample_csvs():
         counts = verdict_sheets.import_verdicts(csv_path)
         if counts is not None:
             print(f"imported verdicts from {csv_path.with_suffix('.xlsx').name}: {counts}")
-        verdict_sheets.export(csv_path)
+    samples = {
+        "apr_precision_sample.csv": manual_sample(
+            apr, config.PRECISION_SAMPLE, VAL / "apr_precision_sample.csv", git_prs
+        ),
+        "mixed_sample.csv": manual_sample(mixed_sugg, 10, VAL / "mixed_sample.csv", git_prs),
+    }
+    for name, (_, changed) in samples.items():
+        verdict_sheets.export(
+            VAL / name, force=changed
+        )  # rebuild the workbook (with verdicts) if rows changed
     prec_sample = pd.read_csv(VAL / "apr_precision_sample.csv")
-    mixed_s = pd.read_csv(VAL / "mixed_sample.csv") if (VAL / "mixed_sample.csv").exists() else mixed_s
+    mixed_s = pd.read_csv(VAL / "mixed_sample.csv")
     prec = precision(prec_sample)
     (VAL / "apr_precision_result.json").write_text(json.dumps(prec, indent=2) + "\n", encoding="utf-8")
 
