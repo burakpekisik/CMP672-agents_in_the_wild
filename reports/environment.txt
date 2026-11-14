@@ -1,9 +1,9 @@
-run_date_utc: 2026-11-14T09:46:46+00:00
+run_date_utc: 2026-11-14T09:55:28+00:00
 os: Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43
 python: Python 3.13.14 (CPython)
 git: git version 2.53.0
-gh: NOT AVAILABLE (gh not installed)
-gh_authenticated: False
+gh: gh version 2.46.0 (2025-12-13 Ubuntu 2.46.0-4)
+gh_authenticated: True
 agent_mining_url: https://github.com/labri-progress/agent-mining
 agent_mining_commit: 7641d3aa241fd261e56dcc38685ecc92db4bb667
 sampling_frame_rows: 10278

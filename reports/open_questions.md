@@ -40,9 +40,9 @@ Cases where a definition is ambiguous. Each item states the current default used
   (a reviewer). To be checked against the first 20 scanned repositories (T04).
 - **Decision needed:** approve the list after the first 20 repositories of T04 (`reports/pilot/marker_table.csv`).
 
-## Q5 – T02 without the GitHub API
+## Q5 – T02 without the GitHub API (resolved)
 
 - **Context:** T02 reads language, stars, fork and archived state through `gh api graphql`. `gh` is not
   available in the current environment, and git alone cannot see these fields.
-- **Status:** T02 not run; T03 was done first because it needs no network access.
-- **Decision needed:** how T02 gets repository metadata (see the T03 summary).
+- **Status:** resolved on 2026-11-14: `gh` was installed and authenticated; T02 runs through the API as
+  specified. T03 had been done before T02 because it needs no network access.
