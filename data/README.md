@@ -36,3 +36,35 @@ File-level descriptions are added here as each pilot task produces its outputs.
 | `pilot/processed/pilot_order.csv` | 1 per selected repo | `rank, owner, name, default_branch, primary_language, stars`; selected repos sorted by name, then shuffled with `random.Random(672)` |
 | `pilot/processed/funnel.json` | – | counts after each filter (`chain` gives the order), collection dates, error breakdown |
 | `pilot/raw/logs/select_repos.log` | – | run log |
+
+### T04 – git-only PR scan (`make pilot-scan`, `make pilot-inspect`)
+
+| File | Rows | Content |
+|---|---|---|
+| `pilot/raw/pr_scan/<owner>__<name>.jsonl` (ignored) | 1 per PR from the first relevant PR number on | `number, head_sha, has_merge_ref, own_branch(es), range_base` (`default_tip`, `merge_parent`, `on_mainline`, `merge_parent_unknown`), `commit_count, naive_commit_count, empty_range, truncated` (own range reaches the shallow history limit), `merged_proxy(_reason)`, first/last commit author dates, `changed_paths` (≤ 5,000), `build_ci_hits`, and per commit: identities, dates, subject, co-authors, parent count, `shallow_boundary`, paths, `marker_hits`, `copilot_review_suggestion` |
+| `pilot/raw/pr_scan/<…>.status.json`, `<…>.done` (ignored) | 1 per repo | scan status, PR ref counts, probe steps, timings |
+| `pilot/raw/scan_log.csv` | 1 per attempted repo | `rank, repo, status` (`ok`, `timeout`, `error`, `unreachable`), `pr_refs, prs_in_scope, seconds, error` |
+| `pilot/raw/logs/*.log` | – | run logs, inspection output |
+
+### T05 – classification (`make pilot-classify`)
+
+| File | Rows | Content |
+|---|---|---|
+| `pilot/processed/pr_classified.csv.gz` | 1 per scanned PR (gzip) | `pr_url`, range and state proxies, `removed_by` (scope filter) / `in_scope`; for in-scope PRs `label` (`apr`, `hpr`, `mixed`, `bot`, `review_assistant`), `apr_basis`, `agent_tool(s)`, `marked_commits`, `suggestion_commits`, `mixed_subtype`, `weak_marker(_tools)`, `change_category` (`build`, `ci`, `both`), `extension_only`, `build_ci_patterns`, `label_<threshold>` and `agent_tool_<threshold>` for `gt_half` and `ge_half` |
+| `pilot/processed/repo_summary.csv` | 1 per repo scanned ok | label counts overall, build-only and CI-only; `eligible*` flags; counts under the alternative threshold |
+| `pilot/processed/eligibility_curve.csv` | 1 per repo scanned ok | `rank, repos_inspected, eligible_so_far` |
+| `pilot/processed/apr_by_agent.csv` | – | `threshold, agent_tool, apr` |
+| `pilot/processed/filter_counts.csv` | – | PRs removed by each scope filter, in order |
+
+Marker hits are recomputed from the stored commit identities at classification time
+(`AgentMarkers.hits_from_record`), so changes to `configs/agent_accounts.csv` need no re-scan.
+
+### T06 – validation (`make pilot-validate`; in `validation/pilot/`)
+
+| File | Content |
+|---|---|
+| `apr_precision_sample.csv` | random APRs with git marker evidence and API evidence; **`verdict` / `note` filled in by hand** (never overwritten) |
+| `apr_precision_result.json` | precision with Wilson 95% interval, or `pending manual verdicts` |
+| `mixed_sample.csv` | up to 10 mixed PRs from Copilot review suggestions; manual `verdict` / `note` |
+| `crosscheck.csv`, `crosscheck_summary.json` | git vs. API comparison per sampled PR and summary shares |
+| `api_cache/` (ignored) | cached read-only API responses |

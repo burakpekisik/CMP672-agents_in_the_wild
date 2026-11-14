@@ -44,6 +44,11 @@ Cases where a definition is ambiguous. Each item states the current default used
   `175728472+Copilot` (see Q7). Seen but left as plain bots because their nature is unclear: `mendral-app[bot]`,
   `detail-app[bot]`, `grafana-assistant-ops[bot]`, and "Copilot Autofix" co-authors via
   `github-advanced-security[bot]` / `github-code-quality[bot]`. No `cursor[bot]` commits were seen.
+- **Full scan (298 repositories):** added `anthropic-code-agent[bot]` / `242468646+claude` (Claude Code).
+  AI-looking app identities left as plain bots because their nature is unclear (each PR they author is
+  labelled `bot`): `totally-not-ai[bot]`, `bugs-buddy-jira-ai-issue-solver[bot]`, `linear-code[bot]`,
+  `intentlab-ai[bot]`, `connie-from-ampersand[bot]`, `claude-configs-distributor[bot]`. Commit counts per identity
+  are in `reports/pilot/observed_agent_identities.csv` (they count a commit once per PR range it appears in).
 - **Process note:** the user asked to run all tasks without stopping, so the full scan continued with this list.
   Markers are recomputed at classification time, so changing the list does not require a new scan.
 - **Decision needed:** approve the list (`configs/agent_accounts.csv`, `reports/pilot/marker_table.csv`).
