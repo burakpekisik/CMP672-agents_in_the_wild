@@ -17,3 +17,6 @@ data/*/raw/clones/
 data/*/raw/pr_scan/
 data/*/raw/repo_meta/
 validation/*/api_cache/
+
+# Office lock files
+~$*
