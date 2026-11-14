@@ -1,0 +1,241 @@
+{
+  "run": {
+    "date": "2026-11-14",
+    "agent_mining_commit": "7641d3a",
+    "seed": 672,
+    "pilot_n": 300,
+    "apr_threshold": "gt_half",
+    "window": [
+      "2026-01-01",
+      "2026-09-30"
+    ],
+    "metadata_collected": [
+      "2026-11-14T09:57:09+00:00",
+      "2026-11-14T10:23:54+00:00"
+    ],
+    "scan_collected": [
+      "2026-11-14",
+      "2026-11-14"
+    ]
+  },
+  "funnel": {
+    "listed": 10278,
+    "unique": 10278,
+    "reachable": 9838,
+    "java_or_go": 1243,
+    "not_fork": 1243,
+    "not_archived": 1205,
+    "stars_ge_10": 1202,
+    "java_go_selected": 1202,
+    "selected_java": 368,
+    "selected_go": 834,
+    "renamed": 744,
+    "resolved_duplicates": 177,
+    "unreachable": 263,
+    "selected_without_root_build_file": 133
+  },
+  "scan": {
+    "repos_attempted": 300,
+    "repos_ok": 298,
+    "repos_failed": 2,
+    "by_status": {
+      "ok": 298,
+      "timeout": 2
+    },
+    "prs_scanned": 208281,
+    "repos_ok_without_pr_refs": 3
+  },
+  "filters": {
+    "scanned_prs": {
+      "removed": 0,
+      "remaining": 208281
+    },
+    "empty_range": {
+      "removed": 1752,
+      "remaining": 206529
+    },
+    "has_merge_ref": {
+      "removed": 10142,
+      "remaining": 196387
+    },
+    "outside_window": {
+      "removed": 75264,
+      "remaining": 121123
+    },
+    "not_build_ci": {
+      "removed": 76215,
+      "remaining": 44908
+    }
+  },
+  "prs": {
+    "in_scope": 44908,
+    "apr_build_ci": 10116,
+    "hpr_build_ci": 13634,
+    "mixed": 713,
+    "mixed_copilot_suggestion": 129,
+    "bot": 20443,
+    "review_assistant": 2,
+    "apr_build_ci_ge_half": 10347,
+    "hpr_build_ci_ge_half": 13634,
+    "hpr_with_weak_marker": 36,
+    "extension_only": 916,
+    "extension_only_apr": 73,
+    "extension_only_hpr": 113,
+    "apr_truncated_history": 5,
+    "hpr_truncated_history": 23,
+    "apr_by_basis": {
+      "first_commit": 9845,
+      "commit_share": 212,
+      "branch": 59
+    },
+    "by_category": {
+      "apr": {
+        "ci": 7897,
+        "build": 1669,
+        "both": 550
+      },
+      "hpr": {
+        "build": 7681,
+        "ci": 4390,
+        "both": 1563
+      },
+      "mixed": {
+        "build": 320,
+        "ci": 258,
+        "both": 135
+      },
+      "bot": {
+        "build": 16319,
+        "ci": 3887,
+        "both": 237
+      },
+      "review_assistant": {
+        "ci": 2
+      }
+    },
+    "apr_by_agent": {
+      "copilot": 7519,
+      "claude_code": 1975,
+      "multiple": 318,
+      "cursor": 211,
+      "codex": 44,
+      "amp": 33,
+      "devin": 9,
+      "jules": 3,
+      "opencode": 3,
+      "openhands": 1
+    },
+    "apr_concentration": {
+      "repos_with_apr": 180,
+      "top_repo": "github/gh-aw",
+      "top_repo_apr": 7040,
+      "top_repo_share": 0.6959,
+      "top10_share": 0.8538,
+      "apr_excluding_top_repo": 3076,
+      "eligible_median_apr": 8.0,
+      "eligible_median_hpr": 44.0
+    }
+  },
+  "eligibility": {
+    "repos_inspected": 298,
+    "eligible": 113,
+    "eligible_ge_half": 117,
+    "eligible_build_only": 78,
+    "eligible_ci_only": 40,
+    "repos_with_any_apr": 180,
+    "repos_with_any_hpr": 251,
+    "curve_file": "data/pilot/processed/eligibility_curve.csv",
+    "curve_every_25": [
+      {
+        "repos_inspected": 25,
+        "eligible_so_far": 12
+      },
+      {
+        "repos_inspected": 50,
+        "eligible_so_far": 17
+      },
+      {
+        "repos_inspected": 75,
+        "eligible_so_far": 30
+      },
+      {
+        "repos_inspected": 100,
+        "eligible_so_far": 38
+      },
+      {
+        "repos_inspected": 125,
+        "eligible_so_far": 49
+      },
+      {
+        "repos_inspected": 150,
+        "eligible_so_far": 56
+      },
+      {
+        "repos_inspected": 175,
+        "eligible_so_far": 65
+      },
+      {
+        "repos_inspected": 200,
+        "eligible_so_far": 72
+      },
+      {
+        "repos_inspected": 225,
+        "eligible_so_far": 81
+      },
+      {
+        "repos_inspected": 250,
+        "eligible_so_far": 92
+      },
+      {
+        "repos_inspected": 275,
+        "eligible_so_far": 101
+      },
+      {
+        "repos_inspected": 298,
+        "eligible_so_far": 113
+      }
+    ]
+  },
+  "validation": {
+    "apr_precision": null,
+    "apr_precision_ci95": null,
+    "precision_n": 0,
+    "precision_status": "pending manual verdicts",
+    "precision_sample_size": 30,
+    "precision_unclear": 0,
+    "leakage_share_safe": 0.04,
+    "leakage_share_naive": 0.12,
+    "crosscheck": {
+      "n": 50,
+      "n_apr": 25,
+      "n_hpr": 25,
+      "api_errors": 0,
+      "leakage_share_safe": 0.04,
+      "leakage_share_naive": 0.12,
+      "missing_share_safe": 0.02,
+      "missing_share_naive": 0.06,
+      "exact_match_share_safe": 0.94,
+      "api_list_capped": 0,
+      "state_closed_share": 1.0,
+      "merged_proxy_agreement": 0.84,
+      "merged_proxy_true_pos": 27,
+      "merged_proxy_false_pos": 0,
+      "merged_proxy_false_neg": 8,
+      "merged_proxy_false_neg_non_default_base": 7,
+      "naive_missing_merge_parent": 3,
+      "naive_missing_n": 3,
+      "in_window_share_git": 1.0,
+      "in_window_share_api": 0.98,
+      "window_agreement": 0.98,
+      "median_created_minus_first_commit_days": 0.0,
+      "draft_share": 0.12,
+      "base_not_default_share": 0.14,
+      "pr_level_marker_missed": 1,
+      "pr_level_marker_missed_hpr": 1,
+      "pr_level_marker_missed_mixed": 0
+    }
+  },
+  "null_reasons": {
+    "validation.apr_precision": "manual verdicts in validation/pilot/apr_precision_sample.csv are not filled in yet"
+  }
+}
