@@ -27,7 +27,7 @@ seed = 672
 
 [agents]
 # Review assistants are not coding agents: counted separately, never as APR (open question Q2).
-review_assistant_tools = ["coderabbit", "sourcery", "deepsource", "qodo", "sentry_seer"]
+review_assistant_tools = ["coderabbit", "sourcery", "deepsource", "qodo", "sentry_seer", "copilot_review", "cubic"]
 claude_footer_regex = 'Generated with \[?Claude Code'
 copilot_suggestion_subject_prefix = "Apply suggestion"
 # Curated agent GitHub accounts beyond those derived from the heuristics (needs group approval).

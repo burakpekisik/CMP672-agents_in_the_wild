@@ -129,3 +129,47 @@ def test_suggestion_without_copilot_is_not_flagged(markers):
 def test_label_markers(markers):
     assert [h.tool for h in markers.label_hits("ai-generated")] == ["generic"]
     assert markers.label_hits("amp") and not markers.label_hits("example")
+
+
+def test_copilot_ids_are_distinguished(markers):
+    agent = markers.account_for("copilot-swe-agent[bot]", "198982749+Copilot@users.noreply.github.com")
+    review = markers.account_for("Copilot", "175728472+Copilot@users.noreply.github.com")
+    assert agent.tool == "copilot" and agent.tool_kind == "coding_agent"
+    assert review.tool == "copilot_review" and review.tool_kind == REVIEW_ASSISTANT
+
+
+@pytest.mark.parametrize("subject", ["Update README.md", "Potential fix for pull request finding"])
+def test_copilot_reviewer_coauthor_is_suggestion(markers, subject):
+    c = CommitInfo(
+        "Jane",
+        "jane@example.org",
+        message=f"{subject}\n\nCo-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+    )
+    assert markers.is_copilot_review_suggestion(c)
+
+
+def test_copilot_cli_coauthor_is_not_suggestion(markers):
+    c = CommitInfo(
+        "Jane",
+        "jane@example.org",
+        message="fix: x\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+    )
+    assert not markers.is_copilot_review_suggestion(c)
+    assert any(h.tool == "copilot" and h.level == STRONG for h in markers.commit_hits(c))
+
+
+def test_hits_from_record_matches_commit_hits(markers):
+    msg = "feat: y\n\nGenerated with [Claude Code](x)\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+    c = CommitInfo("Jane", "jane@example.org", "Jane", "jane@example.org", msg)
+    from dataclasses import asdict
+
+    rec = {
+        "author_name": "Jane",
+        "author_email": "jane@example.org",
+        "committer_name": "Jane",
+        "committer_email": "jane@example.org",
+        "subject": "feat: y",
+        "coauthors": [list(x) for x in c.coauthors],
+        "marker_hits": [asdict(h) for h in markers.commit_hits(c)],
+    }
+    assert set(markers.hits_from_record(rec)) == set(markers.commit_hits(c))

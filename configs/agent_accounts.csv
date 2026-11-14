@@ -1,6 +1,10 @@
-login,tool,tool_kind,forms,status,source,note
-Copilot,copilot,coding_agent,any,proposed,prior_knowledge,"GitHub Copilot account: coding-agent commits and accepted review suggestions (the latter are handled by the copilot_review_suggestion rule)"
-claude,claude_code,coding_agent,bot_only,proposed,prior_knowledge,"claude[bot]: Claude Code GitHub Action"
-chatgpt-codex-connector,codex,coding_agent,bot_only,proposed,prior_knowledge,"chatgpt-codex-connector[bot]: Codex cloud connector (named in T03)"
-gemini-code-assist,gemini,review_assistant,any,proposed,heuristics_override,"Gemini Code Assist is a PR review bot, unlike gemini-cli (open question Q3)"
-coderabbitai,coderabbit,review_assistant,bot_only,proposed,prior_knowledge,"coderabbitai[bot]: actual CodeRabbit app login (heuristics list only ""coderabbit"")"
+login,user_id,tool,tool_kind,forms,status,source,note
+Copilot,,copilot,coding_agent,any,proposed,prior_knowledge,GitHub Copilot account: coding-agent commits and accepted review suggestions (the latter are handled by the copilot_review_suggestion rule)
+claude,,claude_code,coding_agent,bot_only,proposed,prior_knowledge,claude[bot]: Claude Code GitHub Action
+chatgpt-codex-connector,,codex,coding_agent,bot_only,proposed,prior_knowledge,chatgpt-codex-connector[bot]: Codex cloud connector (named in T03)
+gemini-code-assist,,gemini,review_assistant,any,proposed,heuristics_override,"Gemini Code Assist is a PR review bot, unlike gemini-cli (open question Q3)"
+coderabbitai,,coderabbit,review_assistant,bot_only,proposed,prior_knowledge,"coderabbitai[bot]: actual CodeRabbit app login (heuristics list only ""coderabbit"")"
+Copilot,175728472,copilot_review,review_assistant,any,proposed,observed_first20,"Copilot code review identity: accepted suggestions (""Apply suggestion"", ""Update <file>"", ""Potential fix for pull request finding""); open question Q7"
+kilo-code-bot,,kilo_code,coding_agent,bot_only,proposed,observed_first20,kilo-code-bot[bot]: Kilo Code agent; observed in the first 20 pilot repositories
+cubic-dev-ai,,cubic,review_assistant,bot_only,proposed,observed_first20,cubic-dev-ai[bot]: AI code review; observed in the first 20 pilot repositories
+qodo-code-review,,qodo,review_assistant,bot_only,proposed,observed_first20,qodo-code-review[bot]: Qodo PR review; observed in the first 20 pilot repositories

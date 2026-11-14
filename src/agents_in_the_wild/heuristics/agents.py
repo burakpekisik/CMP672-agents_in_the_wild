@@ -30,7 +30,9 @@ STRONG, WEAK = "strong", "weak"
 CODING_AGENT, REVIEW_ASSISTANT = "coding_agent", "review_assistant"
 
 _LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\[bot\])?$")
-_NOREPLY_RE = re.compile(r"^(?:\d+\+)?(?P<login>[^@\s]+)@users\.noreply\.github\.com$", re.IGNORECASE)
+_NOREPLY_RE = re.compile(
+    r"^(?:(?P<uid>\d+)\+)?(?P<login>[^@\s]+)@users\.noreply\.github\.com$", re.IGNORECASE
+)
 _COAUTHOR_RE = re.compile(r"(?im)^\s*co-?authored-?by:\s*(.*?)\s*<([^>]+)>\s*$")
 
 
@@ -52,6 +54,7 @@ class Account:
     forms: str  # "any" (noreply e-mail or [bot]) | "bot_only"
     status: str
     source: str
+    user_id: str = ""  # GitHub user id; set when one login is shared by several products (Copilot)
 
 
 @dataclass
@@ -101,6 +104,11 @@ def _noreply_login(email: str) -> str | None:
     return m.group("login").lower() if m else None
 
 
+def _noreply_uid(email: str) -> str:
+    m = _NOREPLY_RE.match((email or "").strip())
+    return (m.group("uid") or "") if m else ""
+
+
 class AgentMarkers:
     def __init__(
         self,
@@ -140,8 +148,12 @@ class AgentMarkers:
                         f"heuristics-json/{tool}.json",
                     ),
                 )
+        self.id_accounts: dict[tuple[str, str], Account] = {}
         for acc in manual_accounts:
-            self.accounts[acc.login.lower()] = acc
+            if acc.user_id:
+                self.id_accounts[(acc.user_id, acc.login.lower())] = acc
+            else:
+                self.accounts[acc.login.lower()] = acc
 
     # --- loading -------------------------------------------------------------
     @classmethod
@@ -168,7 +180,15 @@ class AgentMarkers:
             labels.setdefault(row["pattern"], _norm_tool(row["tool"]))
         a = config.STUDY["agents"]
         manual = [
-            Account(r["login"], r["tool"], r["tool_kind"], r["forms"], r["status"], r["source"])
+            Account(
+                r["login"],
+                r["tool"],
+                r["tool_kind"],
+                r["forms"],
+                r["status"],
+                r["source"],
+                r.get("user_id") or "",
+            )
             for r in _read_csv(config.ROOT / a["manual_accounts_csv"])
         ]
         return cls(
@@ -189,6 +209,9 @@ class AgentMarkers:
         """Agent account behind a commit identity (noreply e-mail or `<login>[bot]` name), if any."""
         login = _noreply_login(email)
         if login is not None:
+            by_id = self.id_accounts.get((_noreply_uid(email), login.removesuffix("[bot]")))
+            if by_id:
+                return by_id
             is_bot = login.endswith("[bot]")
             acc = self.accounts.get(login.removesuffix("[bot]"))
             if acc and (is_bot or acc.forms == "any"):
@@ -250,14 +273,37 @@ class AgentMarkers:
         ]
 
     def is_copilot_review_suggestion(self, c: CommitInfo) -> bool:
-        """`Apply suggestion…` commit with a Copilot co-author trailer (T03 §3.3)."""
+        """Accepted Copilot review suggestion (T03 §3.3, extended; open question Q7).
+
+        True for an `Apply suggestion…` commit with any Copilot co-author trailer, and for any commit
+        co-authored by the Copilot code-review identity (`copilot_review`), whose accepted suggestions are
+        also committed as "Update <file>" or "Potential fix for pull request finding".
+        """
+        accs = [(n, self.account_for(n, e)) for n, e in c.coauthors]
+        if any(a and a.tool == "copilot_review" for _, a in accs):
+            return True
         if not c.subject.lower().startswith(self.suggestion_prefix):
             return False
-        for n, e in c.coauthors:
-            acc = self.account_for(n, e)
-            if (acc and acc.tool == "copilot") or n.strip().lower() == "copilot":
-                return True
-        return False
+        return any(
+            (a and a.tool in ("copilot", "copilot_review")) or n.strip().lower() == "copilot" for n, a in accs
+        )
+
+    def hits_from_record(self, rec: dict) -> list[MarkerHit]:
+        """Recompute identity hits for a stored commit record; message hits are kept from the scan.
+
+        Lets the account list change after scanning without re-fetching (the full message is not stored).
+        """
+        hits = self.identity_hits(rec["author_name"], rec["author_email"], "author")
+        hits += self.identity_hits(rec["committer_name"], rec["committer_email"], "committer")
+        for n, e in rec["coauthors"]:
+            hits += self.identity_hits(n, e, "coauthor")
+        hits += [MarkerHit(**h) for h in rec["marker_hits"] if h["field"] == "message"]
+        return list(dict.fromkeys(hits))
+
+    def suggestion_from_record(self, rec: dict) -> bool:
+        return self.is_copilot_review_suggestion(
+            CommitInfo(message=rec["subject"], coauthors=[tuple(x) for x in rec["coauthors"]])
+        )
 
     # --- reporting -------------------------------------------------------------
     def marker_rows(self) -> list[dict]:
@@ -297,6 +343,17 @@ class AgentMarkers:
                 acc.tool_kind,
                 "identity",
                 f"account ({forms}; {acc.status})",
+                acc.login,
+                src,
+            )
+        for acc in self.id_accounts.values():
+            src = f"configs/agent_accounts.csv ({acc.source})"
+            add(
+                STRONG,
+                acc.tool,
+                acc.tool_kind,
+                "identity",
+                f"account (user id {acc.user_id}; {acc.status})",
                 acc.login,
                 src,
             )
