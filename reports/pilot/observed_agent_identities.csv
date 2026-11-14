@@ -1,0 +1,99 @@
+role,name,email,agent_tool,tool_kind,bot_pattern,commits,repos
+author,dependabot[bot],49699333+dependabot[bot]@users.noreply.github.com,,,dependabot\[bot\],1850,13
+author,renovate-sh-app[bot],219655108+renovate-sh-app[bot]@users.noreply.github.com,,,[bot] suffix,924,1
+author,github-actions[bot],41898282+github-actions[bot]@users.noreply.github.com,,,github-actions\[bot\],477,4
+coauthor,dependabot[bot],49699333+dependabot[bot]@users.noreply.github.com,,,dependabot\[bot\],236,6
+author,openshift-merge-bot[bot],148852131+openshift-merge-bot[bot]@users.noreply.github.com,,,[bot] suffix,72,1
+author,detail-app[bot],180357370+detail-app[bot]@users.noreply.github.com,,,[bot] suffix,65,1
+coauthor,renovate-sh-app[bot],219655108+renovate-sh-app[bot]@users.noreply.github.com,,,[bot] suffix,62,1
+author,renovate[bot],29139614+renovate[bot]@users.noreply.github.com,,,renovate\[bot\],47,1
+author,ospk8s-renovate[bot],296544045+ospk8s-renovate[bot]@users.noreply.github.com,,,renovate\[bot\],44,1
+author,tempo-ci-app[bot],209701675+tempo-ci-app[bot]@users.noreply.github.com,,,[bot] suffix,40,1
+committer,dependabot[bot],49699333+dependabot[bot]@users.noreply.github.com,,,dependabot\[bot\],38,1
+author,chainloop-platform[bot],266818671+chainloop-platform[bot]@users.noreply.github.com,,,[bot] suffix,35,1
+author,zitadel-knowledge-bot[bot],296006658+zitadel-knowledge-bot[bot]@users.noreply.github.com,,,[bot] suffix,34,1
+committer,grafana-delivery-bot[bot],132647405+grafana-delivery-bot[bot]@users.noreply.github.com,,,[bot] suffix,16,1
+committer,github-actions[bot],41898282+github-actions[bot]@users.noreply.github.com,,,github-actions\[bot\],14,3
+author,argos-agent[bot],argos-agent[bot]@users.noreply.github.com,,,[bot] suffix,11,1
+committer,argos-agent[bot],argos-agent[bot]@users.noreply.github.com,,,[bot] suffix,11,1
+author,github-actions[bot],github-actions[bot]@users.noreply.github.com,,,github-actions\[bot\],8,1
+committer,github-actions[bot],github-actions[bot]@users.noreply.github.com,,,github-actions\[bot\],8,1
+author,ospk8s-branching-bot[bot],226265262+ospk8s-branching-bot[bot]@users.noreply.github.com,,,[bot] suffix,7,1
+committer,ospk8s-branching-bot[bot],226265262+ospk8s-branching-bot[bot]@users.noreply.github.com,,,[bot] suffix,7,1
+author,mendral-app[bot],233154221+mendral-app[bot]@users.noreply.github.com,,,[bot] suffix,4,1
+committer,mendral-app[bot],233154221+mendral-app[bot]@users.noreply.github.com,,,[bot] suffix,4,1
+coauthor,cubic-dev-ai[bot],191113872+cubic-dev-ai[bot]@users.noreply.github.com,,,[bot] suffix,4,1
+author,chainloop-development[bot],278094635+chainloop-development[bot]@users.noreply.github.com,,,[bot] suffix,4,1
+author,openshift-ci[bot],75433959+openshift-ci[bot]@users.noreply.github.com,,,[bot] suffix,3,1
+committer,tempo-ci-app[bot],209701675+tempo-ci-app[bot]@users.noreply.github.com,,,[bot] suffix,3,1
+author,chainloop-eng[bot],335533257+chainloop-eng[bot]@users.noreply.github.com,,,[bot] suffix,3,1
+committer,renovate-sh-app[bot],219655108+renovate-sh-app[bot]@users.noreply.github.com,,,[bot] suffix,2,1
+coauthor,Copilot Autofix powered by AI,62310815+github-advanced-security[bot]@users.noreply.github.com,,,[bot] suffix,2,2
+author,qodo-code-review[bot],151058649+qodo-code-review[bot]@users.noreply.github.com,,,[bot] suffix,2,1
+coauthor,Copilot Autofix powered by AI,223894421+github-code-quality[bot]@users.noreply.github.com,,,[bot] suffix,2,1
+coauthor,kilo-code-bot[bot],240665456+kilo-code-bot[bot]@users.noreply.github.com,,,[bot] suffix,1,1
+author,grafana-assistant-ops[bot],224985224+grafana-assistant-ops[bot]@users.noreply.github.com,,,[bot] suffix,1,1
+coauthor,zitadel-knowledge-bot[bot],296006658+zitadel-knowledge-bot[bot]@users.noreply.github.com,,,[bot] suffix,1,1
+coauthor,github-actions[bot],41898282+github-actions[bot]@users.noreply.github.com,,,github-actions\[bot\],1,1
+coauthor,Amp,amp@ampcode.com,amp,coding_agent,,190,1
+author,Amp,amp@ampcode.com,amp,coding_agent,,7,1
+committer,Amp,amp@ampcode.com,amp,coding_agent,,7,1
+coauthor,Claude Opus 5.5,noreply@anthropic.com,claude_code,coding_agent,,516,9
+coauthor,Claude Opus 5 (1M context),noreply@anthropic.com,claude_code,coding_agent,,371,6
+coauthor,Claude,noreply@anthropic.com,claude_code,coding_agent,,210,10
+coauthor,Claude Sonnet 4.6,noreply@anthropic.com,claude_code,coding_agent,,198,8
+coauthor,Claude Sonnet 4.5,noreply@anthropic.com,claude_code,coding_agent,,126,6
+coauthor,Claude Opus 4.6,noreply@anthropic.com,claude_code,coding_agent,,121,7
+coauthor,Claude Fable 5.1,noreply@anthropic.com,claude_code,coding_agent,,91,4
+coauthor,Claude Sonnet 5.5,noreply@anthropic.com,claude_code,coding_agent,,89,4
+coauthor,Claude Opus 4.8,noreply@anthropic.com,claude_code,coding_agent,,65,8
+coauthor,Claude Opus 5,noreply@anthropic.com,claude_code,coding_agent,,62,6
+author,claude[bot],209825114+claude[bot]@users.noreply.github.com,claude_code,coding_agent,,58,1
+coauthor,Claude Opus 4.6 (1M context),noreply@anthropic.com,claude_code,coding_agent,,56,6
+coauthor,Claude Fable 5,noreply@anthropic.com,claude_code,coding_agent,,52,7
+coauthor,Claude Sonnet 5,noreply@anthropic.com,claude_code,coding_agent,,41,4
+coauthor,Claude Opus 4.8 (1M context),noreply@anthropic.com,claude_code,coding_agent,,36,8
+author,Claude,noreply@anthropic.com,claude_code,coding_agent,,33,5
+committer,Claude,noreply@anthropic.com,claude_code,coding_agent,,33,6
+coauthor,Claude Opus 4.7 (1M context),noreply@anthropic.com,claude_code,coding_agent,,28,4
+coauthor,Claude Fable 5.2,noreply@anthropic.com,claude_code,coding_agent,,25,3
+coauthor,Claude Opus 5.5 (1M context),noreply@anthropic.com,claude_code,coding_agent,,23,4
+coauthor,Claude Opus 4.7,noreply@anthropic.com,claude_code,coding_agent,,22,2
+committer,claude[bot],209825114+claude[bot]@users.noreply.github.com,claude_code,coding_agent,,22,1
+coauthor,Claude Opus 4.5,noreply@anthropic.com,claude_code,coding_agent,,14,4
+coauthor,Claude Sonnet 4.6 (1M context),noreply@anthropic.com,claude_code,coding_agent,,14,2
+coauthor,Claude Code,noreply@anthropic.com,claude_code,coding_agent,,14,2
+author,Claude AI,claude@anthropic.com,claude_code,coding_agent,,12,1
+committer,Claude AI,claude@anthropic.com,claude_code,coding_agent,,12,1
+coauthor,Claude Haiku 4.5,noreply@anthropic.com,claude_code,coding_agent,,4,3
+coauthor,Claude Code,claude@anthropic.com,claude_code,coding_agent,,2,1
+coauthor,Claude (Anthropic),claude@anthropic.com,claude_code,coding_agent,,1,1
+coauthor,Claude Opus,noreply@anthropic.com,claude_code,coding_agent,,1,1
+coauthor,Claude (claude-opus-4-6),noreply@anthropic.com,claude_code,coding_agent,,1,1
+author,theakshaypant,noreply@anthropic.com,claude_code,coding_agent,,1,1
+coauthor,Claude Haiku 5.5,noreply@anthropic.com,claude_code,coding_agent,,1,1
+coauthor,coderabbitai[bot],136622811+coderabbitai[bot]@users.noreply.github.com,coderabbit,review_assistant,,19,2
+author,coderabbitai[bot],136622811+coderabbitai[bot]@users.noreply.github.com,coderabbit,review_assistant,,2,1
+coauthor,codex,codex@openai.com,codex,coding_agent,,2,1
+coauthor,Copilot,175728472+copilot@users.noreply.github.com,copilot,coding_agent,,224,8
+author,copilot-swe-agent[bot],198982749+copilot@users.noreply.github.com,copilot,coding_agent,,204,8
+committer,copilot-swe-agent[bot],198982749+copilot@users.noreply.github.com,copilot,coding_agent,,183,6
+coauthor,Copilot Autofix powered by AI,175728472+copilot@users.noreply.github.com,copilot,coding_agent,,160,5
+coauthor,Copilot,223556219+copilot@users.noreply.github.com,copilot,coding_agent,,101,6
+author,Copilot,198982749+copilot@users.noreply.github.com,copilot,coding_agent,,17,1
+coauthor,copilot-swe-agent[bot],198982749+copilot@users.noreply.github.com,copilot,coding_agent,,17,1
+coauthor,Cursor,cursoragent@cursor.com,cursor,coding_agent,,264,6
+author,Cursor Agent,cursoragent@cursor.com,cursor,coding_agent,,122,4
+committer,Cursor Agent,cursoragent@cursor.com,cursor,coding_agent,,116,4
+coauthor,Cursor Agent,cursoragent@cursor.com,cursor,coding_agent,,18,1
+author,Devin AI,158243242+devin-ai-integration[bot]@users.noreply.github.com,devin,coding_agent,,3,1
+committer,Devin AI,158243242+devin-ai-integration[bot]@users.noreply.github.com,devin,coding_agent,,3,1
+coauthor,Devin AI,158243242+devin-ai-integration[bot]@users.noreply.github.com,devin,coding_agent,,2,1
+author,Fly Dev,dev@fly.io,fly,coding_agent,,2,1
+committer,Fly Dev,dev@fly.io,fly,coding_agent,,2,1
+author,google-labs-jules[bot],161369871+google-labs-jules[bot]@users.noreply.github.com,jules,coding_agent,,1,1
+committer,google-labs-jules[bot],161369871+google-labs-jules[bot]@users.noreply.github.com,jules,coding_agent,,1,1
+author,openhands,openhands@all-hands.dev,openhands,coding_agent,,7,1
+committer,openhands,openhands@all-hands.dev,openhands,coding_agent,,7,1
+coauthor,openhands,openhands@all-hands.dev,openhands,coding_agent,,4,1
+coauthor,Qwen-Coder,qwen-coder@alibabacloud.com,qwen_coder,coding_agent,,3,1

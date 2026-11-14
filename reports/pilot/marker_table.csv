@@ -73,6 +73,7 @@ strong,coderabbit,review_assistant,identity,account ([bot] only; proposed),coder
 strong,codex,coding_agent,identity,account ([bot] only; proposed),chatgpt-codex-connector,False,configs/agent_accounts.csv (prior_knowledge)
 strong,copilot,coding_agent,identity,account (noreply email or [bot]; proposed),Copilot,False,configs/agent_accounts.csv (prior_knowledge)
 strong,copilot,coding_agent,identity,account (noreply email or [bot]; derived),copilot-swe-agent,False,heuristics-json/copilot.json
+strong,cubic,review_assistant,identity,account ([bot] only; proposed),cubic-dev-ai,False,configs/agent_accounts.csv (observed_first20)
 strong,cursor,coding_agent,identity,account ([bot] only; derived),cursor,False,heuristics-json/cursor.json
 strong,deepsource,review_assistant,identity,account (noreply email or [bot]; derived),deepsource-autofix,False,heuristics-json/deepsource.json
 strong,devin,coding_agent,identity,account (noreply email or [bot]; derived),devin-ai-integration,False,heuristics-json/devin.json
@@ -84,9 +85,11 @@ strong,gru,coding_agent,identity,account (noreply email or [bot]; derived),gru-a
 strong,jules,coding_agent,identity,account (noreply email or [bot]; derived),google-labs-jules,False,heuristics-json/jules.json
 strong,junie,coding_agent,identity,account (noreply email or [bot]; derived),jetbrains-junie,False,heuristics-json/junie.json
 strong,junie,coding_agent,identity,account ([bot] only; derived),junie,False,heuristics-json/junie.json
+strong,kilo_code,coding_agent,identity,account ([bot] only; proposed),kilo-code-bot,False,configs/agent_accounts.csv (observed_first20)
 strong,langchain_open_swe,coding_agent,identity,account (noreply email or [bot]; derived),open-swe,False,heuristics-json/langchain_open_swe.json
 strong,opencode,coding_agent,identity,account (noreply email or [bot]; derived),opencode-agent,False,heuristics-json/opencode.json
 strong,openhands,coding_agent,identity,account (noreply email or [bot]; derived),openhands-agent,False,heuristics-json/openhands.json
+strong,qodo,review_assistant,identity,account ([bot] only; proposed),qodo-code-review,False,configs/agent_accounts.csv (observed_first20)
 strong,qwen_coder,coding_agent,identity,account (noreply email or [bot]; derived),Qwen-Coder,False,heuristics-json/qwen_coder.json
 strong,roo_code,coding_agent,identity,account ([bot] only; derived),roomote,False,heuristics-json/roo_code.json
 strong,roo_code,coding_agent,identity,account (noreply email or [bot]; derived),roomote-agent,False,heuristics-json/roo_code.json
@@ -94,6 +97,7 @@ strong,sentry_seer,review_assistant,identity,account (noreply email or [bot]; de
 strong,sourcery,review_assistant,identity,account (noreply email or [bot]; derived),sourcery-ai,False,heuristics-json/sourcery.json
 strong,sweep,coding_agent,identity,account (noreply email or [bot]; derived),sweep-ai,False,heuristics-json/sweep.json
 strong,windsurf,coding_agent,identity,account (noreply email or [bot]; derived),windsurf-bot,False,heuristics-json/windsurf.json
+strong,copilot_review,review_assistant,identity,account (user id 175728472; proposed),Copilot,False,configs/agent_accounts.csv (observed_first20)
 strong,claude_code,coding_agent,message,regex,Generated with \[?Claude Code,False,configs/study.toml
 strong,claude_code,coding_agent,branch,prefix,claude/,False,heuristics-json + patterns/branches.csv
 strong,claude_code,coding_agent,branch,prefix,claudecode/,False,heuristics-json + patterns/branches.csv

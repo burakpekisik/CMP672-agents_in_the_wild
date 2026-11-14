@@ -1,0 +1,24 @@
+20 repositories up to rank 20; 20 to scan with 6 workers
+[1/20] rank    1 nikogura/dynamic-binary-toolkit                    ok          prs=8 6.7s 
+[2/20] rank    2 mk6i/open-oscar-server                             ok          prs=58 10.6s 
+[3/20] rank    6 openstack-k8s-operators/keystone-operator          ok          prs=241 14.6s 
+[4/20] rank    3 vocdoni/davinci-node                               ok          prs=210 15.1s 
+[5/20] rank    8 github/gh-combine                                  ok          prs=31 9.6s 
+[6/20] rank    5 namespacelabs/foundation                           ok          prs=588 22.3s 
+[7/20] rank    7 superfly/flyctl                                    ok          prs=973 29.0s 
+[8/20] rank   10 fatedier/frp                                       ok          prs=407 20.5s 
+[9/20] rank    4 projectdiscovery/nuclei                            ok          prs=1265 36.8s 
+[10/20] rank   12 Automattic/vip-cli                                 ok          prs=761 24.8s 
+[11/20] rank   15 Baralga/baralga-app                                ok          prs=32 11.5s 
+[12/20] rank    9 apache/juneau                                      ok          prs=220 35.8s 
+[13/20] rank   16 inngest/inngestgo                                  ok          prs=107 12.7s 
+[14/20] rank   14 yennanliu/CS_basics                                ok          prs=314 24.4s 
+[15/20] rank   20 alex314159/ib-re-actor-976-plus                    ok          prs=5 5.5s 
+[16/20] rank   18 tektoncd/pipelines-as-code                         ok          prs=794 29.5s 
+[17/20] rank   17 chainloop-dev/chainloop                            ok          prs=1187 33.4s 
+[18/20] rank   19 iota-uz/iota-sdk                                   ok          prs=610 26.8s 
+[19/20] rank   11 grafana/tempo                                      ok          prs=2785 68.2s 
+[20/20] rank   13 zitadel/zitadel                                    ok          prs=1664 59.7s 
+
+scan_log.csv: 20 rows; status counts {'ok': 20}
+clone directories left: 0 []
