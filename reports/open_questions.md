@@ -99,3 +99,10 @@ Cases where a definition is ambiguous. Each item states the current default used
   counts as agent-authored under the paper's definition; the manual verdicts follow that definition.
 - **Decision needed:** should backport / branch-sync PRs (head names like `backport-*`, `*-to-stable/*`,
   release merge-backs) be excluded from both groups in the main study, as mixed-like duplicates?
+- **Weakness found in the mixed sample (2026-11-14):** the extended rule flags *every* commit co-authored by
+  `175728472+Copilot` as a review suggestion, and a flagged commit then counts as unmarked. Squash, backport and
+  cherry-pick commits often carry the reviewer trailer *together with* another agent trailer (e.g.
+  `zitadel/zitadel#12706`: Claude co-author + Copilot reviewer; `camunda/connectors#7061`: Copilot coding agent +
+  Copilot reviewer), so the other agent's marker is masked and the PR becomes mixed instead of APR.
+  **Proposed fix:** a suggestion commit only neutralises its Copilot co-author markers; markers of other agents
+  (and agent author/committer identities) in the same commit still count.
