@@ -143,12 +143,16 @@ def commit_details(repo: Path, shas: list[str], shallow: set[str]) -> dict[str, 
         ["log", "--no-walk=unsorted", "--stdin", f"--format={fmt}"], cwd=repo, input="\n".join(shas) + "\n"
     )
     info = {}
+    first_parents = {}
     for rec in out.split(_SEP_REC):
         rec = rec.lstrip("\n")
         if not rec:
             continue
         f = rec.split(_SEP_FLD)
         sha = f[0]
+        parents = f[7].split()
+        if len(parents) > 1:
+            first_parents[sha] = parents[0]
         info[sha] = {
             "sha": sha,
             "author_name": f[1],
@@ -157,18 +161,20 @@ def commit_details(repo: Path, shas: list[str], shallow: set[str]) -> dict[str, 
             "committer_name": f[4],
             "committer_email": f[5],
             "committer_date": f[6],
-            "parent_count": len(f[7].split()) if f[7].strip() else 0,
+            "parent_count": len(parents),
             "message": f[8],
             "shallow_boundary": sha in shallow,
         }
-    # changed paths; merge commits against their first parent; boundary commits have no parents locally
+    # diff-tree --stdin accepts an explicit parent. Without one it skips merge commits.
+    # Boundary commits have no parents locally.
     wanted = [s for s in shas if s not in shallow]
     paths: dict[str, list[str]] = {s: [] for s in shas}
     if wanted:
+        revisions = [f"{sha} {first_parents[sha]}" if sha in first_parents else sha for sha in wanted]
         out = git(
-            ["diff-tree", "--stdin", "-r", "--name-only", "--no-renames", "--first-parent"],
+            ["diff-tree", "--stdin", "-r", "--name-only", "--no-renames"],
             cwd=repo,
-            input="\n".join(wanted) + "\n",
+            input="\n".join(revisions) + "\n",
         )
         wanted_set, cur = set(wanted), None
         for line in out.splitlines():
