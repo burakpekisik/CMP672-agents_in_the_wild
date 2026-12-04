@@ -70,3 +70,7 @@ mining-api-measure:  ## F3: measure GraphQL cost on 20 repositories and extrapol
 
 mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.csv.gz, eligibility_api.csv
 	$(PY) -m agents_in_the_wild.mining.api_flatten
+
+.PHONY: analysis-rq1
+analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, report and Table V
+	$(PY) -m agents_in_the_wild.analysis.rq1

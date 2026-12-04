@@ -117,3 +117,33 @@ Cases where a definition is ambiguous. Each item states the current default used
 - **Related leakage case:** `snowflakedb/gosnowflake#1706` targets a feature branch; git's range (8 commits vs. 1
   in the API) leaked squash commits of other PRs, which carried the Copilot traces. The PR is human-only (true
   label HPR). Non-default base branches remain the main source of commit-range errors (see the T06 report).
+
+## Q9 – Operationalisation choices in the API flattening that go beyond the paper text
+
+`mining/api_flatten.py` fixes several measure definitions that the paper (Section III-B) does not spell out. The
+rationale is the one stated in that module's docstring; please confirm or change before the final analysis.
+
+1. **Sync merges excluded from the commit-share rule and from follow-up counts.** Commits titled `Merge branch|
+   remote-tracking branch|pull request|commit|tag ...` are left out of the first-commit / more-than-half rule and are
+   never counted as follow-up commits. Rationale: it mirrors the git pilot, whose own range also omits them, and a
+   branch sync is not revision work by the author.
+2. **Cancelled / action_required checks are unresolved (NA).** A commit with no failing check but with checks that are
+   still running or ended `cancelled`, `action_required`, `stale` or `startup_failure` is neither pass nor fail
+   (`ci_*_pass` = NA). Rationale: GitHub's check-run documentation does not treat these as success or failure, and
+   the paper defines pass/fail only for success/neutral/skipped vs. failure/timed out. Commits without any check are
+   `no_signal` and also NA.
+3. **Dependency-only definition.** A PR is dependency-only when every changed path (git scan, own range) is a
+   dependency manifest (`go.mod`, `go.sum`, `go.work`, `go.work.sum`, `pom.xml`, `gradle/libs.versions.toml`) **and**
+   the title contains bump / upgrade / update / pin / renovate / dep(s) / dependenc. Both components are stored
+   (`deps_files_only`, `deps_title`) for sensitivity checks. Rationale: the paper names the covariate without a
+   definition; requiring both file and title evidence avoids counting ordinary edits of a manifest as dependency bumps.
+4. **Closed-as-draft (EC1) = `isDraft` on a closed PR.** A PR that is a draft at the time it is closed is excluded;
+   later conversions to ready are not EC1. Rationale: the API reports only the current state, so draft status at
+   close time is the closest observable reading of "closed as draft".
+
+Further RQ1-analysis choices (stage `analysis`, `reports/analysis/rq1_report.md`): follow-up-commit metrics are tested
+separately for agent-marked and other commits; failed checks at the last commit are compared among PRs with at least
+one check; the model drops PRs with missing covariates and standardises log initial size; the strict-human
+sensitivity treats an HPR author as having agent traces when the same login authored an apr / mixed /
+review_assistant PR or a PR with an agent footer in the same repository (commit-level traces per author are not
+available).

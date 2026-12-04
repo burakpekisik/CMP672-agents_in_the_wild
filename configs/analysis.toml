@@ -1,0 +1,17 @@
+# Parameters of the analysis stage (RQ1, F5). Study-wide definitions stay in study.toml.
+
+[rq1]
+alpha = 0.05
+min_group_n = 30                   # per-agent / per-category groups with fewer APRs are descriptive only (no tests)
+cliff_negligible = 0.147           # Romano et al. (2006) thresholds on |delta|
+cliff_small = 0.33
+cliff_medium = 0.474
+p_floor = 0.001                    # p-values below this are printed as "<0.001"
+
+[model]
+min_level_n = 30                   # author-association levels with fewer model rows are collapsed into OTHER
+retry_maxfun = 200000              # bobyqa function evaluations when the default optimiser does not converge
+rscript_timeout_s = 600
+
+[sensitivity]
+exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of the APRs of the first scan)

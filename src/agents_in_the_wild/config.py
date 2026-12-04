@@ -22,6 +22,7 @@ def _load(name: str) -> dict:
 STUDY = _load("study.toml")
 PILOT = _load("pilot.toml")
 MINING = _load("mining.toml")
+ANALYSIS = _load("analysis.toml")
 
 # --- Study-wide definitions (configs/study.toml) ---------------------------
 AGENT_MINING_URL: str = STUDY["sampling_frame"]["agent_mining_url"]
@@ -74,6 +75,9 @@ PILOT_REPORTS = REPORTS_DIR / "pilot"
 MINING_RAW = ROOT / "data" / "mining" / "raw"
 MINING_PROCESSED = ROOT / "data" / "mining" / "processed"
 MINING_REPORTS = REPORTS_DIR / "mining"
+
+ANALYSIS_PROCESSED = ROOT / "data" / "analysis" / "processed"
+ANALYSIS_REPORTS = REPORTS_DIR / "analysis"
 
 # --- Stage selection for the shared git scan/classify pipeline ---------------
 # AITW_STAGE=pilot (default) or mining selects the data tree, the report tree and the rank range.
