@@ -23,3 +23,6 @@ validation/*/api_cache/
 data/mining/raw/ci_runs/
 data/mining/raw/ci_logs/
 data/mining/raw/logs/
+
+# RQ2 evidence cache (fetched through the API; regenerable)
+data/analysis/rq2/evidence/

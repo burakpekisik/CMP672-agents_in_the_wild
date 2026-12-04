@@ -15,3 +15,25 @@ rscript_timeout_s = 600
 
 [sensitivity]
 exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of the APRs of the first scan)
+
+[rq2]
+# Sample size (Cochran with finite-population correction) and frozen-sample parameters (paper, Section III-B6).
+z = 1.96                           # 95% confidence
+p = 0.5
+margin = 0.05
+calibration_share = 0.20           # seeded subset coded by both coders first
+kappa_min = 0.6                    # calibration must reach this before the remaining PRs are coded
+coders = ["A", "B"]
+# Evidence extraction caps (keep sheets readable and below the Excel cell limit of 32,767 characters).
+cell_max_chars = 3000
+log_context_lines = 2              # lines kept around each error line of an archived CI log
+log_max_lines = 60                 # lines kept per PR across all matched logs
+log_max_line_chars = 300
+log_max_runs = 3                   # archived failed runs examined per PR
+log_error_regex = '(?i)\b(error|errors|fail|failed|failure|fatal|exception|panic)\b'
+threads_page = 50
+comments_page = 50
+reviews_page = 100
+commits_page = 100
+contexts_page = 50
+annotations_page = 5

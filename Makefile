@@ -74,3 +74,19 @@ mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.
 .PHONY: analysis-rq1
 analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, report and Table V
 	$(PY) -m agents_in_the_wild.analysis.rq1
+
+.PHONY: analysis-rq2-sample analysis-rq2-evidence analysis-rq2-sheets analysis-rq2-kappa analysis-rq2-report
+analysis-rq2-sample:  ## F6: RQ2 population and frozen stratified sample (never overwrites; --force to redraw)
+	$(PY) -m agents_in_the_wild.analysis.rq2 sample
+
+analysis-rq2-evidence:  ## F6: RQ2 evidence per sampled PR (GraphQL cache + archived CI logs; resumable)
+	$(PY) -m agents_in_the_wild.analysis.rq2 evidence
+
+analysis-rq2-sheets:  ## F6: export coder sheets (.xlsx, never overwritten) and import filled sheets back to CSV
+	$(PY) -m agents_in_the_wild.analysis.rq2 sheets
+
+analysis-rq2-kappa:  ## F6: Cohen's kappa on the calibration subset and the disagreement list
+	$(PY) -m agents_in_the_wild.analysis.rq2 kappa
+
+analysis-rq2-report:  ## F6: adjudicated codes, rq2_summary.json, rq2_report.md and Table VI
+	$(PY) -m agents_in_the_wild.analysis.rq2 report
