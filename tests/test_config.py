@@ -19,3 +19,9 @@ def test_pilot_parameters():
     assert config.PILOT_N == 300
     assert (config.PRECISION_SAMPLE, config.LEAKAGE_SAMPLE) == (30, 50)
     assert config.MIN_GIT_VERSION == (2, 30)
+
+
+def test_stage_defaults_to_pilot():
+    assert config.STAGE == "pilot" and config.SCAN_RANK_MAX == config.PILOT_N
+    assert config.STAGE_RAW == config.PILOT_RAW
+    assert config.MINING["scan"]["rank_max"] == 1202

@@ -200,10 +200,11 @@ def classify_pr(rank: int, repo: str, pr: dict) -> dict:
 
 
 def load_scans() -> tuple[pd.DataFrame, list[dict]]:
-    order = pd.read_csv(config.PILOT_PROCESSED / "pilot_order.csv")
-    log = pd.read_csv(config.PILOT_RAW / "scan_log.csv")
+    order = pd.read_csv(config.PILOT_PROCESSED / "pilot_order.csv")  # order shared by all stages
+    log = pd.read_csv(config.STAGE_RAW / "scan_log.csv")
     # repositories attempted so far (scan_log has one row per attempted repository)
-    order = order[order["rank"] <= config.PILOT_N].merge(log[["rank", "status"]], on="rank", how="inner")
+    order = order[order["rank"] <= config.SCAN_RANK_MAX]
+    order = order.merge(log[["rank", "status"]], on="rank", how="inner")
     rows = []
     for r in order[order["status"] == "ok"].itertuples():
         f = SCAN_DIR / f"{repo_slug(r.owner, r.name)}.jsonl"
@@ -244,7 +245,7 @@ def repo_summary(order: pd.DataFrame, prs: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     order, rows = load_scans()
     prs = pd.DataFrame(rows)
-    out_dir = config.PILOT_PROCESSED
+    out_dir = config.STAGE_PROCESSED
     prs.to_csv(out_dir / "pr_classified.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
 
     # filter counts

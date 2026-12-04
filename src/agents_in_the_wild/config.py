@@ -6,6 +6,7 @@ This module exposes them as constants so that every script reads one source of t
 
 from __future__ import annotations
 
+import os
 import tomllib
 from pathlib import Path
 
@@ -71,3 +72,22 @@ PILOT_REPORTS = REPORTS_DIR / "pilot"
 
 MINING_RAW = ROOT / "data" / "mining" / "raw"
 MINING_PROCESSED = ROOT / "data" / "mining" / "processed"
+MINING_REPORTS = REPORTS_DIR / "mining"
+
+# --- Stage selection for the shared git scan/classify pipeline ---------------
+# AITW_STAGE=pilot (default) or mining selects the data tree, the report tree and the rank range.
+# The repository order always comes from the pilot stage (data/pilot/processed/pilot_order.csv).
+STAGE: str = os.environ.get("AITW_STAGE", "pilot")
+if STAGE == "pilot":
+    STAGE_RAW, STAGE_PROCESSED, STAGE_REPORTS = PILOT_RAW, PILOT_PROCESSED, PILOT_REPORTS
+    SCAN_RANK_MAX = PILOT_N
+elif STAGE == "mining":
+    STAGE_RAW, STAGE_PROCESSED, STAGE_REPORTS = MINING_RAW, MINING_PROCESSED, MINING_REPORTS
+    SCAN_RANK_MAX = MINING["scan"]["rank_max"]
+    # scan settings must stay identical to the pilot (validated rules); fail loudly otherwise
+    for _k in ("probe_from", "shallow_since", "repo_timeout_min"):
+        if MINING["scan"][_k] != PILOT["scan"][_k]:
+            raise ValueError(f"configs/mining.toml scan.{_k} differs from pilot.toml")
+    WORKERS = MINING["scan"]["workers"]
+else:
+    raise ValueError("AITW_STAGE must be 'pilot' or 'mining'")

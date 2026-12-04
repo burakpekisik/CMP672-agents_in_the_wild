@@ -79,3 +79,22 @@ Marker hits are recomputed from the stored commit identities at classification t
 | `figures/eligibility_curve.png` | eligible repositories by repositories inspected |
 | `paper_pilot_paragraph.md` | draft paragraph for the paper's "Pilot and Feasibility" section |
 | `validation_report.md` | T06 report |
+
+## Mining stage (`data/mining/`)
+
+### F2 – git candidate scan (`make mining-scan`, `make mining-classify`)
+
+The same code as the pilot (`pilot/scan/*`, `pilot/classify.py`) runs with `AITW_STAGE=mining` (set by the make
+targets). Parameters are in `configs/mining.toml` (`scan.rank_max = 1202` = all selected repositories of
+`data/pilot/processed/pilot_order.csv`; probe, shallow-history, timeout settings equal `configs/pilot.toml`,
+checked at import). Column definitions are those of T04/T05 above.
+
+| File | Rows | Content |
+|---|---|---|
+| `mining/raw/pr_scan/<owner>__<name>.jsonl`, `.status.json`, `.done` (ignored) | as in T04 | per-repository scan records and done-markers (resumable) |
+| `mining/raw/scan_log.csv` | 1 per attempted repo | `rank, repo, status` (`ok`, `timeout`, `error`, `unreachable`), `pr_refs, prs_in_scope, seconds, error` |
+| `mining/raw/logs/scan.log` | – | run log of the scan driver (ignored if large) |
+| `mining/processed/pr_classified.csv.gz` | 1 per scanned PR | as `pilot/processed/pr_classified.csv.gz`; candidates = `in_scope` rows with `label` `apr` or `hpr` |
+| `mining/processed/repo_summary.csv` | 1 per repo scanned ok | label counts and `eligible*` flags (at least 3 APR and 3 HPR) |
+| `mining/processed/eligibility_curve.csv`, `apr_by_agent.csv`, `filter_counts.csv` | – | as in T05 |
+| `reports/mining/pilot_reproduction.md` | – | F0: ranks 1-300 of this scan vs the 3rd-deliverable numbers (`python -m agents_in_the_wild.mining.pilot_reproduction`) |

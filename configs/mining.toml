@@ -1,4 +1,11 @@
-# Parameters of the full GitHub mining stage (docs/tasks/full/PLAN.md).
+# Parameters of the mining stage (git candidate scan F2, API collection F4). Scan settings equal pilot.toml.
+
+[scan]
+rank_max = 1202               # all selected repositories of data/pilot/processed/pilot_order.csv
+probe_from = "2025-11-01"
+shallow_since = "2025-09-01"
+workers = 6
+repo_timeout_min = 20
 
 [ci_logs]
 window_start = "2026-09-01"        # workflow-run creation date, inclusive

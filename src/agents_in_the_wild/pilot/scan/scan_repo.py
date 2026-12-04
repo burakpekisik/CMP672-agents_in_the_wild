@@ -33,8 +33,8 @@ from agents_in_the_wild.heuristics import build_ci
 from agents_in_the_wild.heuristics.agents import CommitInfo, default_markers
 from agents_in_the_wild.pilot.scan.graph import CommitGraph
 
-SCAN_DIR = config.PILOT_RAW / "pr_scan"
-CLONE_DIR = config.PILOT_RAW / "clones"
+SCAN_DIR = config.STAGE_RAW / "pr_scan"
+CLONE_DIR = config.STAGE_RAW / "clones"
 REFSPEC_CHUNK = 200
 MAX_PATHS_STORED = 5000
 _PR_REF = re.compile(r"^refs/pull/(\d+)/(head|merge)$")

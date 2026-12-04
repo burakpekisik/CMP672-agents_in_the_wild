@@ -25,7 +25,8 @@ import pandas as pd
 from agents_in_the_wild import config
 from agents_in_the_wild.pilot.scan.scan_repo import CLONE_DIR, SCAN_DIR, repo_slug
 
-SCAN_LOG = config.PILOT_RAW / "scan_log.csv"
+SCAN_LOG = config.STAGE_RAW / "scan_log.csv"
+ORDER_CSV = config.PILOT_PROCESSED / "pilot_order.csv"  # shared by all stages
 LOG_COLUMNS = ["rank", "repo", "status", "pr_refs", "prs_in_scope", "seconds", "error"]
 
 
@@ -100,12 +101,12 @@ def rebuild_scan_log(order: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--max-rank", type=int, default=config.PILOT_N)
+    ap.add_argument("--max-rank", type=int, default=config.SCAN_RANK_MAX)
     ap.add_argument("--retry-failed", action="store_true", help="rescan repositories whose status is not ok")
     args = ap.parse_args()
 
-    order = pd.read_csv(config.PILOT_PROCESSED / "pilot_order.csv")
-    todo_all = order[order["rank"] <= min(args.max_rank, config.PILOT_N)]
+    order = pd.read_csv(ORDER_CSV)
+    todo_all = order[order["rank"] <= min(args.max_rank, config.SCAN_RANK_MAX)]
     todo = []
     for r in todo_all.itertuples():
         done = SCAN_DIR / f"{repo_slug(r.owner, r.name)}.done"
@@ -129,7 +130,7 @@ def main() -> None:
                 f"prs={st.get('prs_in_scope')} {st.get('seconds')}s {(st.get('error') or '')[:80]}",
                 flush=True,
             )
-    log = rebuild_scan_log(order[order["rank"] <= config.PILOT_N])
+    log = rebuild_scan_log(order[order["rank"] <= config.SCAN_RANK_MAX])
     print(f"\nscan_log.csv: {len(log)} rows; status counts {log['status'].value_counts().to_dict()}")
     leftovers = [p.name for p in CLONE_DIR.iterdir()] if CLONE_DIR.exists() else []
     print(f"clone directories left: {len(leftovers)} {leftovers[:5]}")
