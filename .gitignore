@@ -20,3 +20,6 @@ validation/*/api_cache/
 
 # Office lock files
 ~$*
+data/mining/raw/ci_runs/
+data/mining/raw/ci_logs/
+data/mining/raw/logs/

@@ -1,0 +1,14 @@
+# Parameters of the full GitHub mining stage (docs/tasks/full/PLAN.md).
+
+[ci_logs]
+window_start = "2026-09-01"        # workflow-run creation date, inclusive
+window_end = "2026-09-30"
+events = ["pull_request", "pull_request_target"]
+conclusions = ["failure", "timed_out"]
+per_page = 100
+max_results = 1000                 # the runs endpoint never returns more than this per query
+download_workers = 6
+reserve_requests = 500             # core requests kept in reserve
+measure_repos = 20                 # repositories used by the measurement step
+max_disk_gb = 150                  # stop after measuring if the extrapolation exceeds this
+max_hours = 30                     # stop after measuring if the extrapolation exceeds this

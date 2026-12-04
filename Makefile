@@ -50,3 +50,7 @@ pilot-report:  ## T07: pilot_summary.json, pilot_report.md, figure, paper paragr
 	$(PY) -m agents_in_the_wild.pilot.report
 
 pilot: pilot-markers pilot-select pilot-scan pilot-classify pilot-validate pilot-report  ## Whole pilot, in order
+
+.PHONY: mining-ci-logs
+mining-ci-logs:  ## F1: archive failed PR workflow-run logs of Sept 2026 (API, resumable)
+	$(PY) -m agents_in_the_wild.mining.ci_logs

@@ -20,6 +20,7 @@ def _load(name: str) -> dict:
 
 STUDY = _load("study.toml")
 PILOT = _load("pilot.toml")
+MINING = _load("mining.toml")
 
 # --- Study-wide definitions (configs/study.toml) ---------------------------
 AGENT_MINING_URL: str = STUDY["sampling_frame"]["agent_mining_url"]
@@ -49,6 +50,9 @@ MIN_FREE_DISK_GB: int = PILOT["prerequisites"]["min_free_disk_gb"]
 if APR_COMMIT_THRESHOLD not in APR_COMMIT_THRESHOLDS:
     raise ValueError(f"apr_commit_threshold must be one of {APR_COMMIT_THRESHOLDS}")
 
+# --- Mining parameters (configs/mining.toml) ----------------------------------
+CI_LOGS: dict = MINING["ci_logs"]
+
 # --- Paths -------------------------------------------------------------------
 EXTERNAL_DIR = ROOT / "external"
 AGENT_MINING_DIR = EXTERNAL_DIR / "agent-mining"
@@ -64,3 +68,6 @@ PILOT_RAW = ROOT / "data" / "pilot" / "raw"
 PILOT_PROCESSED = ROOT / "data" / "pilot" / "processed"
 PILOT_VALIDATION = ROOT / "validation" / "pilot"
 PILOT_REPORTS = REPORTS_DIR / "pilot"
+
+MINING_RAW = ROOT / "data" / "mining" / "raw"
+MINING_PROCESSED = ROOT / "data" / "mining" / "processed"
