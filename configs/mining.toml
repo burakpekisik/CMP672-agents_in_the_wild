@@ -22,17 +22,17 @@ max_hours = 30                     # stop after measuring if the extrapolation e
 
 [api]
 # F3/F4: authoritative PR data through GraphQL (separate 5,000 points/hour budget; REST stays with ci_logs)
-batch_size = 20                    # PRs per query at start; adapts between min and max
+batch_size = 10                    # PRs per query at start; adapts between min and the ceiling (a query must finish in 10 s)
 min_batch_size = 1
-max_batch_size = 40
+max_batch_size = 20
 commits_page = 100                 # first:N of every paginated connection (follow-up pages when hasNextPage)
 reviews_page = 100
 threads_page = 100
 labels_page = 50
 contexts_page = 100                # check runs + status contexts of the first and the last commit
 max_pages = 30                     # safety cap per connection; hitting it sets a truncation flag
-workers = 2
-reserve_points = 500               # GraphQL points kept in reserve
+workers = 4
+reserve_points = 1000              # GraphQL points kept in reserve (rateLimit readings differ by ~450 between replicas)
 query_timeout_s = 150
 measure_repos = 20                 # F3 measurement: gh-aw + a seeded stratified sample of the other repos
 measure_prs_per_repo = 150         # seeded random sample of candidate PRs per measured repo

@@ -187,6 +187,8 @@ class Collector:
                     log(f"secondary/rate limit ({last[:80]}); sleeping {wait}s")
                     time.sleep(wait)
                     continue
+                if "502" in last or "504" in last or "timeout" in low:
+                    raise Transient(last) from exc  # the same batch would time out again: shrink at once
                 time.sleep(5 * attempt)
                 if attempt >= 3:
                     raise Transient(last) from exc
@@ -323,6 +325,9 @@ def collect_repo(col: Collector, repo: str, numbers: list[int], mark_done: bool 
     todo = sorted(set(numbers) - done_numbers(path))
     stats = {"repo": repo, "prs": len(numbers), "fetched": 0, "missing": 0, "errors": 0}
     size = P["batch_size"]
+    ceiling = P[
+        "max_batch_size"
+    ]  # lowered after a failure so that the batch does not creep back into timeouts
     successes = 0
     with open(path, "a", encoding="utf-8") as out:
         i = 0
@@ -343,11 +348,12 @@ def collect_repo(col: Collector, repo: str, numbers: list[int], mark_done: bool 
                 out.flush()
                 i += len(chunk)
                 successes += 1
-                if successes >= 5 and size < P["max_batch_size"]:
+                if successes >= 5 and size < ceiling:
                     size, successes = size + 1, 0
             except Transient as exc:
                 successes = 0
                 if size > P["min_batch_size"]:
+                    ceiling = min(ceiling, size - 1)
                     size = max(P["min_batch_size"], size // 2)
                     log(f"{repo}: {exc}; shrinking batch to {size}")
                     continue
