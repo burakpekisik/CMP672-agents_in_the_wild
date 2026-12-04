@@ -53,6 +53,7 @@ if APR_COMMIT_THRESHOLD not in APR_COMMIT_THRESHOLDS:
 
 # --- Mining parameters (configs/mining.toml) ----------------------------------
 CI_LOGS: dict = MINING["ci_logs"]
+API: dict = MINING["api"]
 
 # --- Paths -------------------------------------------------------------------
 EXTERNAL_DIR = ROOT / "external"

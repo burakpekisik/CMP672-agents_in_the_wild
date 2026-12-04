@@ -60,3 +60,13 @@ pilot: pilot-markers pilot-select pilot-scan pilot-classify pilot-validate pilot
 .PHONY: mining-ci-logs
 mining-ci-logs:  ## F1: archive failed PR workflow-run logs of Sept 2026 (API, resumable)
 	$(PY) -m agents_in_the_wild.mining.ci_logs
+
+.PHONY: mining-api mining-api-measure mining-flatten
+mining-api:  ## F4: collect authoritative PR data via GraphQL for the candidate PRs (resumable; background: nohup)
+	$(PY) -m agents_in_the_wild.mining.api_collect
+
+mining-api-measure:  ## F3: measure GraphQL cost on 20 repositories and extrapolate
+	$(PY) -m agents_in_the_wild.mining.api_collect --measure
+
+mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.csv.gz, eligibility_api.csv
+	$(PY) -m agents_in_the_wild.mining.api_flatten
