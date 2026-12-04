@@ -1,0 +1,6 @@
+filter,removed,remaining
+scanned_prs,0,850757
+empty_range,3705,847052
+has_merge_ref,40286,806766
+outside_window,359134,447632
+not_build_ci,272644,174988

@@ -91,7 +91,7 @@ def main() -> None:
     # --- 2. per repository ------------------------------------------------------------------------------
     m = s300.set_index("repo")[[*LABELS, "eligible"]]
     r = ref.set_index("repo")[[*LABELS, "eligible"]]
-    both = r.join(m, how="outer", lsuffix="_ref", rsuffix="_new")
+    both = r.add_suffix("_ref").join(m.add_suffix("_new"), how="outer")
     st = l300.assign(repo=l300["repo"]).set_index("repo")["status"]
     both["scan_status"] = st
     for c in [*LABELS]:
@@ -139,7 +139,8 @@ def main() -> None:
     by_repo_only_ref = pd.Series([k.rsplit("#", 1)[0] for k in only_ref]).value_counts().head(10)
     by_repo_only_new = pd.Series([k.rsplit("#", 1)[0] for k in only_new]).value_counts().head(10)
     # label changes among PRs in scope on both sides, for repositories that have PR-level reference (pilot labels)
-    both_keys = sorted(ref_keys & new_keys & set(pil.index))
+    pil_scope = set(pil.index[pil["in_scope"]])  # in scope in the 2026-11-14 pilot files (have a pilot label)
+    both_keys = sorted(ref_keys & new_keys & pil_scope)
     lab_old = pil.loc[both_keys, "label"]
     lab_new = allp.loc[both_keys, "label"]
     relabel = pd.crosstab(lab_old.rename("pilot_2026-11-14"), lab_new.rename("rerun")).reset_index()
@@ -177,6 +178,11 @@ def main() -> None:
         f"{int(((flips['eligible_new'] == False) & (flips['eligible_ref'] == True)).sum())} lost eligibility)",  # noqa: E712
         f"- net difference over repositories (sum of differences): {int(both['d_total'].sum())}; "
         f"gross increase {int(both['d_total'].clip(lower=0).sum())}, gross decrease {int(both['d_total'].clip(upper=0).sum())}",
+        f"- net difference split: repositories not scanned ok in the rerun {int(both.loc[both['scan_status'] != 'ok', 'd_total'].sum())} "
+        f"({', '.join(both.index[both['scan_status'] != 'ok'])}); repositories scanned ok "
+        f"{int(both.loc[both['scan_status'] == 'ok', 'd_total'].sum())} "
+        f"(apr {int(both.loc[both['scan_status'] == 'ok', 'd_apr'].sum())}, hpr {int(both.loc[both['scan_status'] == 'ok', 'd_hpr'].sum())}, "
+        f"mixed {int(both.loc[both['scan_status'] == 'ok', 'd_mixed'].sum())}, bot {int(both.loc[both['scan_status'] == 'ok', 'd_bot'].sum())})",
         f"- the 15 largest differences contribute {int(top['d_total'].abs().sum())} of "
         f"{int(changed['abs_total'].sum())} absolute label differences",
         "",
@@ -209,7 +215,7 @@ def main() -> None:
         md_table(only_new_why.rename_axis("reason").reset_index(name="prs")) if len(only_new) else "none",
         "",
         f"Head SHA differs for {int(moved):,} of {len(common):,} PRs present in both scans (force-push or rebased PR head).",
-        f"Label differs for {n_relabel:,} of {len(both_keys):,} PRs in scope on both sides "
+        f"Label differs for {n_relabel:,} of {len(both_keys):,} PRs in scope on both sides and in the 2026-11-14 pilot files "
         "(pilot labels of 2026-11-14 vs rerun):",
         "",
         md_table(relabel),
