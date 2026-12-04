@@ -98,3 +98,13 @@ checked at import). Column definitions are those of T04/T05 above.
 | `mining/processed/repo_summary.csv` | 1 per repo scanned ok | label counts and `eligible*` flags (at least 3 APR and 3 HPR) |
 | `mining/processed/eligibility_curve.csv`, `apr_by_agent.csv`, `filter_counts.csv` | – | as in T05 |
 | `reports/mining/pilot_reproduction.md` | – | F0: ranks 1-300 of this scan vs the 3rd-deliverable numbers (`python -m agents_in_the_wild.mining.pilot_reproduction`) |
+
+### F3/F4 – API collection and flattening (`make mining-api`, `make mining-flatten`)
+
+| File | Rows | Content |
+|---|---|---|
+| `mining/raw/api/<owner>__<name>.jsonl` (ignored), `.done` | 1 per candidate PR | GraphQL PR node (state, draft, author, association, refs, labels, sizes, all commits, reviews, review-thread comment counts, issue comment count) plus `statusCheckRollup` (check runs and status contexts) of the first and the last commit; `flags` hold the truncation flags; `{"number", "missing": true}` = NOT_FOUND, `{"number", "error"}` = failed after retries |
+| `mining/raw/logs/api.log`, `api_cost.csv`, `api_measure.{csv,json}` (ignored) | – | run log, points and seconds per query, F3 measurement and extrapolation |
+| `mining/processed/api_prs.csv.gz` | 1 per collected PR | final labels (`label`, `label_ge_half`, `apr_basis`, `agent_tool(s)`), exclusions (`excluded_by`: open, outside_window, EC1, EC2, EC3), `analysis_group`, Table II measures (`ci_first_*`, `ci_last_*`, `failed_check_runs_last`, `merged`, `time_to_merge_h`, `followup_commits(_agent/_other)`, `lines_changed_after`, `buildci_files_changed_review`, `review_comments`, `review_count`, `initial_lines/files`, `author_association`, `change_category`, `dependency_only`); definitions in the docstring of `mining/api_flatten.py` |
+| `mining/processed/eligibility_api.csv` | 1 per repo with an analysis-set PR | `apr_api`, `hpr_api`, `eligible_api` |
+| `mining/processed/git_vs_api_labels.csv` | – | git label x API label counts |
