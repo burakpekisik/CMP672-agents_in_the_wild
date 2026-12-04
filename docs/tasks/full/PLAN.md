@@ -1,0 +1,54 @@
+# Full study (4th deliverable) – plan and fixed decisions
+
+Branch: `feature/ali.pekisik/2026-12-04-full-study`. Deadline: 4th deliverable 2026-12-12, revised 2026-12-26.
+Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course material, not tracked).
+
+## Ground rules (in addition to `docs/protocol.md` and `CONTRIBUTING.md`)
+
+- No assumed numbers: every number comes from a script and a data file; unverifiable → `NOT AVAILABLE` + reason.
+- GitHub API read-only, through `gh api` / `gh api graphql`; never print or save the token. Keep at least 500 core
+  requests / 500 GraphQL points in reserve; respect `retry-after`; one process per API job.
+- Resumable: per-repository outputs + done-markers; bulky raw data under `data/*/raw/` stays git-ignored.
+- Reuse the pilot code (`src/agents_in_the_wild/`); generalise it instead of copying it. Tests and `make lint` pass.
+- Stage layout (ADR 0001): git + API collection = stage `mining` (`src/agents_in_the_wild/mining/`, `data/mining/`,
+  `reports/mining/`); RQ1/RQ2 = stage `analysis` (`src/.../analysis/`, `data/analysis/`, `reports/analysis/`).
+  Parameters in `configs/mining.toml` / `configs/analysis.toml`.
+- One-sentence Conventional Commits; commit only the paths you own (`git add <paths>`); retry on `index.lock`.
+
+## Verified facts (2026-12-04) that shape the design
+
+- Workflow-run logs older than ~90 days return `410 Gone` (tested Apr/Jul/Aug 2026 runs; a 2026-09-22 run still
+  served). Logs of September 2026 runs disappear day by day until ~2026-12-29.
+- Check runs and their conclusions of Mar–Sep 2026 commits are still served; check-run annotations are served but
+  often generic ("Process completed with exit code 2").
+- REST 5,000 req/h, GraphQL 5,000 points/h, secondary per-minute limits. PR files endpoint returns ≤ 3,000 files.
+  The "250 commits per PR" REST cap is NOT yet verified – verify before relying on it.
+- No R and no scipy/statsmodels in the environment yet.
+
+## Decisions (user, 2026-12-04)
+
+1. Archive the still-available CI logs of failed PR-triggered September 2026 runs now (F1).
+2. RQ2 evidence: code every sampled PR from review discussion, revision diffs and check-run annotations; use CI logs
+   where archived; report the share of PRs with log evidence (minimise data loss).
+3. Mixed-effects logistic regression with R `lme4::glmer` (frequentist, as in the paper); the user installs R.
+4. Page limit is handled later by the user; implement completely.
+
+## Phases
+
+- **F0 Reproduce the pilot numbers from the repository** (current code includes the merge-path fix of 279a55b).
+  The 3rd-deliverable numbers come from `.tmp/pilot-retry-2026-11-21/retry_summary.json`
+  (`combined_feasibility`: 53,740 build/CI, APR 12,545, HPR 19,279, eligible 128 of 300), produced by scripts that
+  are not in the repository. Re-scan ranks 1–300 with the current code as part of F2 and report the differences.
+- **F1 CI log archive** (urgent, API): failed / timed-out runs of `pull_request` and `pull_request_target` events
+  created 2026-09-01..2026-09-30 in all 1,202 selected repositories; oldest first.
+- **F2 Git candidate scan of all 1,202 repositories** (no API): scan + classify with the validated pipeline;
+  candidates = in-window APR/HPR build/CI PRs; eligibility per repository.
+- **F3 API cost measurement** on 20 repositories → decision: all eligible repositories or a seeded sample.
+- **F4 API collection** for candidates: PR state, draft, author/association, base, labels, body, commits, files,
+  reviews and review comments, check runs at first and last commit; final labels (EC1–EC3) from API evidence.
+- **F5 RQ1 analysis** (Table V of the paper): Fisher + OR, Mann–Whitney U + Cliff's δ, Holm; glmer with
+  `(1 | repo)`; per agent, per change category; strict-human sensitivity.
+- **F6 RQ2 coding**: rejected + revised APRs, sample stratified by agent (95% / 5%); Excel coding sheets with
+  evidence; two human coders, 20% calibration, Cohen's κ ≥ 0.6, third coder resolves.
+- **F7 Paper**: Results, Discussion, Threats (Wohlin), Conclusion, Individual contributions; no abstract;
+  generated tables; replication package.
