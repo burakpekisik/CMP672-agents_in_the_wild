@@ -912,6 +912,57 @@ def load_llm(required: bool = True) -> pd.DataFrame | None:
     return llm
 
 
+LLM_RAW_DIR = D / "coding" / "llm_raw"
+LLM_OUT_KEYS = (
+    "repo",
+    "number",
+    "primary_code",
+    "secondary_code",
+    "confidence",
+    "rationale",
+    "evidence_quote",
+)
+
+
+def collect_llm(raw_files: list[Path], model: str, prompt_hash: str) -> pd.DataFrame:
+    """Merge the LLM coder's per-batch JSONL outputs (one object per PR, keys LLM_OUT_KEYS) into the LLM_COLS
+    table; the pipeline adds `model` and `prompt_sha256`. Raises SystemExit on malformed lines or keys."""
+    rows = []
+    for f in raw_files:
+        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise SystemExit(f"{f.name}:{i}: not JSON ({exc})") from exc
+            if set(obj) != set(LLM_OUT_KEYS):
+                raise SystemExit(f"{f.name}:{i}: keys {sorted(obj)} != {sorted(LLM_OUT_KEYS)}")
+            rows.append({k: obj[k] for k in LLM_OUT_KEYS} | {"model": model, "prompt_sha256": prompt_hash})
+    df = pd.DataFrame(rows, columns=list(LLM_COLS)).fillna("")
+    df["number"] = df["number"].astype(int)
+    for c in LLM_COLS:
+        if c != "number":
+            df[c] = df[c].astype(str).str.strip()
+    return df.sort_values(["repo", "number"]).reset_index(drop=True)
+
+
+def cmd_llm_collect(force: bool = False) -> None:
+    out = CODING_DIR / f"coding_{CFG['llm_coder']}.csv"
+    if out.exists() and not force:
+        raise SystemExit(f"{out} exists; it is never overwritten (use --force to rebuild it)")
+    files = sorted(LLM_RAW_DIR.glob("batch_*.jsonl"))
+    if not files:
+        raise SystemExit(f"no batch outputs in {LLM_RAW_DIR}")
+    llm = collect_llm(files, CFG["llm_model"], prompt_sha256())
+    errs = llm_errors(llm, pd.read_csv(D / "rq2_sample.csv"), prompt_sha256())
+    if errs:
+        raise SystemExit("LLM outputs are invalid, nothing written: " + "; ".join(errs))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    llm.to_csv(out, index=False)
+    print(json.dumps({"written": str(out.relative_to(config.ROOT)), "rows": len(llm), "batches": len(files)}))
+
+
 def cmd_llm_check() -> None:
     llm = load_llm()
     print(
@@ -1700,11 +1751,24 @@ def cmd_report() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument(
-        "step", choices=["sample", "evidence", "assign", "packets", "llm-check", "sheets", "kappa", "report"]
+        "step",
+        choices=[
+            "sample",
+            "evidence",
+            "assign",
+            "packets",
+            "llm-collect",
+            "llm-check",
+            "sheets",
+            "kappa",
+            "report",
+        ],
     )
     ap.add_argument("--phase", choices=PHASES, help="sheets: validation (blind) or review")
     ap.add_argument(
-        "--force", action="store_true", help="sample/assign/packets/sheets: overwrite existing files"
+        "--force",
+        action="store_true",
+        help="sample/assign/packets/llm-collect/sheets: overwrite existing files",
     )
     ap.add_argument(
         "--offline", action="store_true", help="evidence: use only the collection records (no API)"
@@ -1727,6 +1791,8 @@ def main() -> None:
         cmd_assign(a.force)
     elif a.step == "packets":
         cmd_packets(a.force, a.limit)
+    elif a.step == "llm-collect":
+        cmd_llm_collect(a.force)
     elif a.step == "llm-check":
         cmd_llm_check()
     elif a.step == "sheets":

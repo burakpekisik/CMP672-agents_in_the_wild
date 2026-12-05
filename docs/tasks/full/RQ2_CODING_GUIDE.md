@@ -38,9 +38,11 @@ Roles: the LLM coder (`LLM`) and three human coders A, B, C. Every human works o
 
 1. **LLM coding.** `make analysis-rq2-packets` writes one evidence packet per sampled PR to
    `data/analysis/rq2/packets/` (exactly the evidence of the human sheet, limits stated at the top). The LLM codes every
-   packet with the prompt file and its output is saved as `data/analysis/rq2/coding/coding_LLM.csv`
-   (columns repo, number, primary_code, secondary_code, confidence, rationale, evidence_quote, model, prompt_sha256).
-   `make analysis-rq2-llm-check` verifies the file.
+   packet with the prompt file, in the fixed batches listed in `data/analysis/rq2/coding/llm_batches/` (one
+   independent LLM session per batch, packet text only); the raw answers are kept in `coding/llm_raw/batch_*.jsonl`.
+   `make analysis-rq2-llm-collect` merges them into `data/analysis/rq2/coding/coding_LLM.csv`
+   (columns repo, number, primary_code, secondary_code, confidence, rationale, evidence_quote, model, prompt_sha256)
+   and refuses to write an invalid file; `make analysis-rq2-llm-check` verifies it again.
 2. **Validation set.** `make analysis-rq2-assign` splits the 75 calibration rows (the seeded 20% of the frozen sample)
    disjointly among A, B, C (25 each; seeded shuffle, round-robin) into `rq2_assignment.csv`.
 3. **Blind human coding.** `make analysis-rq2-sheets-validation` creates `coding_<X>.xlsx` with only your 25 rows. The sheet

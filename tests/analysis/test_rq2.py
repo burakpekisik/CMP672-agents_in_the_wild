@@ -499,3 +499,25 @@ def test_report_without_coding_says_not_available(dirs):
     (rq2.D / "rq2_sampling.json").write_text(json.dumps({"counts": counts, **info}))
     rq2.cmd_report()
     assert "NOT AVAILABLE" in (rq2.R / "rq2_report.md").read_text()
+
+
+def test_collect_llm_adds_provenance_and_rejects_bad_keys(tmp_path):
+    row = {
+        "repo": "o/r", "number": 7, "primary_code": "no_evidence", "secondary_code": "",
+        "confidence": "low", "rationale": " thin ", "evidence_quote": "",
+    }  # fmt: skip
+    good = tmp_path / "batch_00.jsonl"
+    good.write_text(json.dumps(row) + "\n\n", encoding="utf-8")
+    df = rq2.collect_llm([good], "m", "h")
+    assert list(df.columns) == list(rq2.LLM_COLS)
+    assert (
+        df.loc[0, "model"] == "m" and df.loc[0, "prompt_sha256"] == "h" and df.loc[0, "rationale"] == "thin"
+    )
+    assert df.loc[0, "number"] == 7
+    bad = tmp_path / "batch_01.jsonl"
+    bad.write_text(json.dumps(row | {"model": "x"}) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="keys"):
+        rq2.collect_llm([bad], "m", "h")
+    bad.write_text("{not json\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="not JSON"):
+        rq2.collect_llm([bad], "m", "h")
