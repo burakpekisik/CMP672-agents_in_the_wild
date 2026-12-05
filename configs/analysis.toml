@@ -21,9 +21,13 @@ exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of th
 z = 1.96                           # 95% confidence
 p = 0.5
 margin = 0.05
-calibration_share = 0.20           # seeded subset coded by both coders first
-kappa_min = 0.6                    # calibration must reach this before the remaining PRs are coded
-coders = ["A", "B"]
+calibration_share = 0.20           # seeded subset = validation set, coded blind by the humans (disjoint split)
+kappa_min = 0.6                    # human-vs-LLM kappa on the validation set; below it the study falls back to human coding
+human_coders = ["A", "B", "C"]     # adjudication rotates A->B, B->C, C->A
+llm_coder = "LLM"
+llm_model = "claude-sonnet-5-5"
+llm_prompt_file = "docs/tasks/full/RQ2_LLM_PROMPT.md"
+spot_check_share = 0.10            # share (ceil) of the non-low-confidence LLM-only rows reviewed by a human
 # Evidence extraction caps (keep sheets readable and below the Excel cell limit of 32,767 characters).
 cell_max_chars = 3000
 log_context_lines = 2              # lines kept around each error line of an archived CI log

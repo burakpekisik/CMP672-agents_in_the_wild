@@ -1,11 +1,14 @@
 """F6: RQ2 pipeline (reasons for rejecting or revising agent build/CI PRs).
 
 Usage: python -m agents_in_the_wild.analysis.rq2 <step> [flags]; steps (make analysis-rq2-<step>):
-  sample    population + frozen stratified sample          -> data/analysis/rq2/rq2_population.csv.gz, rq2_sample.csv
-  evidence  evidence per sampled PR (cache + index)        -> data/analysis/rq2/evidence/ (git-ignored), rq2_evidence_index.csv
-  sheets    export coder sheets / import filled sheets     -> data/analysis/rq2/coding/coding_<X>.csv|.xlsx
-  kappa     Cohen's kappa on the calibration subset        -> rq2_kappa.json, rq2_disagreements.csv, rq2_adjudication.csv
-  report    adjudicated codes, summary, report, Table VI   -> data/analysis/rq2/rq2_final_codes.csv, reports/analysis/rq2_*
+  sample      population + frozen stratified sample          -> data/analysis/rq2/rq2_population.csv.gz, rq2_sample.csv
+  evidence    evidence per sampled PR (cache + index)        -> data/analysis/rq2/evidence/ (git-ignored), rq2_evidence_index.csv
+  assign      validation split of the calibration rows       -> rq2_assignment.csv (repo, number, role, validator)
+  packets     one evidence packet per sampled PR (for LLM)   -> data/analysis/rq2/packets/<owner>__<name>__<number>.md
+  llm-check   validate the LLM coder's codes                 -> coding/coding_LLM.csv (written by the LLM step, not here)
+  sheets      --phase validation|review: export + import     -> coding/coding_<X>.csv|.xlsx, review_<X>.csv|.xlsx
+  kappa       human-vs-LLM kappa on the validation rows      -> rq2_kappa.json, rq2_disagreements.csv, rq2_adjudication.csv
+  report      final codes, summary, report, Table VI         -> data/analysis/rq2/rq2_final_codes.csv, reports/analysis/rq2_*
 
 Operationalisation (paper, Section III-B6; choices beyond the text are listed in the report):
 - Population: APRs of the RQ1 analysis set (closed, in window, non-draft, eligible repositories).
@@ -16,15 +19,20 @@ Operationalisation (paper, Section III-B6; choices beyond the text are listed in
   all PRs when N <= n.  Proportional allocation by agent (largest remainder, at least one per non-empty
   stratum), then by outcome type within an agent when the agent's allocation can cover every outcome present
   (otherwise the agent is sampled as one stratum).  Seed 672 inside every stratum.
-- Calibration: a seeded 20% subset (ceil) of the sample is coded by both coders; the rest is split between
-  the coders (seeded alternation).  Final code = agreed code, or the third coder's adjudication for
-  disagreements on the calibration subset.
+- Coding (decision 5, 2026-12-05; Ahmed, Devanbu, Treude, Pradel, MSR 2025, DOI 10.1109/MSR66628.2025.00086):
+  an LLM coder codes every sampled PR from its evidence packet. The seeded 20% calibration subset is the validation
+  set: it is split disjointly among the three human coders (seeded shuffle, round-robin), who code blind. Kappa
+  (human vs LLM, primary code) must reach kappa_min. Validation disagreements are adjudicated by a different human
+  (rotation A->B, B->C, C->A). The other PRs are reviewed by humans when the LLM reported low confidence, plus a
+  seeded spot-check of spot_check_share of the rest. Final code precedence: adjudicated > validation agreed >
+  review override > review agree > LLM accepted.
 """
 
 # ruff: noqa: E501
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -210,7 +218,7 @@ def draw_sample(pop: pd.DataFrame, seed: int | None = None) -> tuple[pd.DataFram
         "strata": {},
     }
     if N == 0:
-        return pop.assign(stratum="", calibration=False, assigned_to=""), info
+        return pop.assign(stratum="", calibration=False), info
     by_agent = pop.groupby("agent").size().to_dict()
     agent_n = allocate(by_agent, n)
     picked = []
@@ -241,13 +249,6 @@ def draw_sample(pop: pd.DataFrame, seed: int | None = None) -> tuple[pd.DataFram
     k_cal = math.ceil(CFG["calibration_share"] * len(s))
     cal = set(rng.sample(range(len(s)), k_cal))
     s["calibration"] = [i in cal for i in range(len(s))]
-    coders = CFG["coders"]
-    rest = [i for i in range(len(s)) if i not in cal]
-    rng2 = random.Random(f"{seed}:assign")
-    rng2.shuffle(rest)
-    s["assigned_to"] = "+".join(coders)
-    for j, i in enumerate(rest):
-        s.loc[i, "assigned_to"] = coders[j % len(coders)]
     info["calibration_n"] = k_cal
     info["sample_by_outcome"] = {o: int((s["outcome"] == o).sum()) for o in OUTCOMES}
     return s, info
@@ -522,6 +523,9 @@ def match_logs(ev: dict, ok_runs: set[tuple[str, str]] | None = None) -> list[di
 
 
 # --- evidence summary (sheet columns) ----------------------------------------------------------------------------
+TITLE_MAX, DESCRIPTION_MAX, ANNOTATIONS_MAX = 300, 1200, 1500
+
+
 def _clip(text: str, n: int | None = None) -> str:
     n = n or CFG["cell_max_chars"]
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
@@ -568,9 +572,9 @@ def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) 
     return {
         "repo": ev["repo"],
         "number": ev["number"],
-        "title": _clip(ev["title"], 300),
+        "title": _clip(ev["title"], TITLE_MAX),
         "evidence_origin": ev["origin"],
-        "description_excerpt": _clip(ev["body"], 1200),
+        "description_excerpt": _clip(ev["body"], DESCRIPTION_MAX),
         "n_reviews_human": len(human_reviews),
         "n_changes_requested": sum(r["state"] == "CHANGES_REQUESTED" for r in ev["reviews"]),
         "n_thread_comments_human": len(human_threads),
@@ -582,7 +586,7 @@ def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) 
             )
         ),
         "failed_checks": _clip("; ".join(sorted(x for x in failed if x))),
-        "annotations": _clip("\n".join(anns), 1500),
+        "annotations": _clip("\n".join(anns), ANNOTATIONS_MAX),
         "log_excerpt": _clip("\n".join(excerpts)),
         "n_log_runs": len(logs),
         **{f"src_{k}": v for k, v in sources.items()},
@@ -632,113 +636,431 @@ def cmd_evidence(
     )
 
 
+# --- shared evidence rendering (coder sheets and LLM packets) -------------------------------------------------
+EVIDENCE_FIELDS = (  # key of the summarise() row -> (label, sheet column width)
+    ("title", "PR title", 40),
+    ("n_changes_requested", "CHANGES_REQUESTED reviews", 11),
+    ("followup_commits", "Follow-up commits", 50),
+    ("review_text", "Review / thread / comment text", 80),
+    ("failed_checks", "Failed checks", 30),
+    ("annotations", "Check annotations", 50),
+    ("log_excerpt", "CI log excerpt (archived)", 80),
+    ("description_excerpt", "PR description", 50),
+    ("evidence_summary", "Evidence available", 36),
+)
+# Packet section order: strongest evidence first (the order of the coding guide).
+PACKET_ORDER = (
+    "review_text", "followup_commits", "failed_checks", "annotations", "log_excerpt", "description_excerpt",
+)  # fmt: skip
+
+
+def _blank(v) -> bool:
+    return v is None or (isinstance(v, float) and math.isnan(v)) or v == ""
+
+
+def evidence_summary(row) -> str:
+    flags = [c for c in row.keys() if str(c).startswith("src_")]
+    return ", ".join(c[4:] for c in flags if row[c] is True or row[c] == "True")
+
+
+def evidence_view(row) -> dict:
+    """Everything a human sees about the evidence of one PR, as plain values per EVIDENCE_FIELDS key. The coder
+    sheets and the LLM packets are both rendered from this single view."""
+    view = {
+        k: ("" if _blank(row.get(k)) else row.get(k))
+        for k, _, _ in EVIDENCE_FIELDS
+        if k != "evidence_summary"
+    }
+    view["evidence_summary"] = evidence_summary(row)
+    if view["n_changes_requested"] != "":
+        view["n_changes_requested"] = int(view["n_changes_requested"])
+    return view
+
+
+def packet_limits_text() -> str:
+    return (
+        f"Text is truncated deterministically and a cut section ends with `[truncated]`: title {TITLE_MAX} characters, "
+        f"PR description {DESCRIPTION_MAX}, check annotations {ANNOTATIONS_MAX}, each other section {CFG['cell_max_chars']}. "
+        f"The CI-log excerpt keeps at most {CFG['log_max_lines']} lines per PR from at most {CFG['log_max_runs']} archived "
+        f"failed runs ({CFG['log_context_lines']} lines of context around error lines, lines cut at "
+        f"{CFG['log_max_line_chars']} characters). Comments and reviews written by bots are not included."
+    )
+
+
+def render_packet(row, meta: dict) -> str:
+    """Markdown packet with exactly the evidence of the coder sheet; no coding output of any kind."""
+    v = evidence_view(row)
+    labels = {k: lab for k, lab, _ in EVIDENCE_FIELDS}
+    lines = [
+        f"# Evidence packet: {meta['repo']}#{meta['number']}",
+        "",
+        packet_limits_text(),
+        "",
+        "## Pull request",
+        "",
+        f"- URL: {meta['pr_url']}",
+        f"- Agent: {meta['agent']}",
+        f"- Outcome: {meta['outcome']}",
+    ]
+    if not _blank(meta.get("revised_basis")):
+        lines.append(f"- Revised basis: {meta['revised_basis']}")
+    lines += [
+        f"- Title: {v['title'] or '(none)'}",
+        f"- CHANGES_REQUESTED reviews: {v['n_changes_requested'] if v['n_changes_requested'] != '' else '0'}",
+        f"- Evidence available: {v['evidence_summary'] or '(none)'}",
+    ]
+    for key in PACKET_ORDER:
+        lines += ["", f"## {labels[key]}", "", str(v[key]).strip() or "(none)"]
+    return "\n".join(lines) + "\n"
+
+
+def cmd_packets(force: bool = False, limit: int | None = None) -> dict:
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    out = D / "packets"
+    out.mkdir(parents=True, exist_ok=True)
+    ok_runs = ok_log_runs()
+    stat = {"sample_n": len(sample), "written": 0, "kept": 0, "missing_evidence": 0, "unreadable": 0}
+    todo = sample if limit is None else sample.head(limit)
+    for rec in todo.itertuples():
+        slug = _slug(rec.repo, rec.number)
+        ev_file = D / "evidence" / f"{slug}.json"
+        target = out / f"{slug}.md"
+        if not ev_file.exists():
+            stat["missing_evidence"] += 1
+            continue
+        if target.exists() and not force:
+            stat["kept"] += 1
+            continue
+        try:
+            ev = json.loads(ev_file.read_text("utf-8"))
+        except (json.JSONDecodeError, OSError):  # the evidence job may still be writing this file
+            stat["unreadable"] += 1
+            continue
+        meta = {k: getattr(rec, k) for k in ("repo", "number", "pr_url", "agent", "outcome", "revised_basis")}
+        target.write_text(render_packet(summarise(ev, match_logs(ev, ok_runs)), meta), "utf-8")
+        stat["written"] += 1
+    sizes = sorted(len(p.read_text("utf-8")) for p in out.glob("*.md"))
+    if sizes:
+        stat["packets_total"] = len(sizes)
+        stat["chars_median"] = sizes[len(sizes) // 2]
+        stat["chars_p90"] = sizes[min(len(sizes) - 1, math.ceil(0.9 * len(sizes)) - 1)]
+        stat["chars_max"] = sizes[-1]
+    print(json.dumps(stat))
+    return stat
+
+
+# --- assignment (validation split, review split) ---------------------------------------------------------------
+ROLES = ("validation", "llm_only")
+REVIEW_REASONS = ("low_confidence", "spot_check")
+REVIEW_DECISIONS = ("agree", "override")
+CONFIDENCE = ("high", "medium", "low")
+LLM_COLS = (
+    "repo", "number", "primary_code", "secondary_code", "confidence", "rationale", "evidence_quote", "model",
+    "prompt_sha256",
+)  # fmt: skip
+
+
+def humans() -> list[str]:
+    return list(CFG["human_coders"])
+
+
+def adjudicator_for(validator: str) -> str:
+    """Rotation A->B, B->C, C->A: a validation disagreement is adjudicated by a different human."""
+    hs = humans()
+    return hs[(hs.index(validator) + 1) % len(hs)]
+
+
+def assign_validation(sample: pd.DataFrame, seed: int | None = None) -> pd.DataFrame:
+    """Calibration rows are split disjointly and evenly among the human coders (seeded shuffle, round-robin);
+    every other sampled PR has role llm_only. Row order follows the frozen sample."""
+    seed = config.SEED if seed is None else seed
+    hs = humans()
+    cal = sorted(
+        (r, int(n))
+        for r, n, c in zip(sample["repo"], sample["number"], sample["calibration"], strict=True)
+        if c
+    )
+    random.Random(f"{seed}:validation").shuffle(cal)
+    owner = {k: hs[i % len(hs)] for i, k in enumerate(cal)}
+    rows = []
+    for r, n in zip(sample["repo"], sample["number"], strict=True):
+        v = owner.get((r, int(n)), "")
+        rows.append({"repo": r, "number": int(n), "role": "validation" if v else "llm_only", "validator": v})
+    return pd.DataFrame(rows)
+
+
+def assign_review(
+    assignment: pd.DataFrame, llm: pd.DataFrame, seed: int | None = None, share_: float | None = None
+) -> pd.DataFrame:
+    """Review rows among the llm_only PRs: every low-confidence row plus a seeded spot-check of ceil(share) of the
+    other rows; split disjointly among the humans (one round-robin over low then spot rows, so the counts differ
+    by at most one overall and within each reason)."""
+    seed = config.SEED if seed is None else seed
+    share_ = CFG["spot_check_share"] if share_ is None else share_
+    hs = humans()
+    conf = {(r, int(n)): c for r, n, c in zip(llm["repo"], llm["number"], llm["confidence"], strict=True)}
+    keys = sorted(
+        (r, int(n))
+        for r, n, role in zip(assignment["repo"], assignment["number"], assignment["role"], strict=True)
+        if role == "llm_only"
+    )
+    low = [k for k in keys if conf[k] == "low"]
+    rest = [k for k in keys if conf[k] != "low"]
+    spot = sorted(random.Random(f"{seed}:spotcheck").sample(rest, math.ceil(share_ * len(rest))))
+    random.Random(f"{seed}:review-low").shuffle(low)
+    random.Random(f"{seed}:review-spot").shuffle(spot)
+    ordered = [(k, "low_confidence") for k in low] + [(k, "spot_check") for k in spot]
+    rows = [
+        {"repo": k[0], "number": k[1], "reason": reason, "reviewer": hs[i % len(hs)]}
+        for i, (k, reason) in enumerate(ordered)
+    ]
+    return pd.DataFrame(rows, columns=["repo", "number", "reason", "reviewer"])
+
+
+def cmd_assign(force: bool = False) -> None:
+    out = D / "rq2_assignment.csv"
+    if out.exists() and not force:
+        print(
+            f"{out.name} exists and is frozen; use --force to recompute (invalidates the validation sheets)"
+        )
+        return
+    asg = assign_validation(pd.read_csv(D / "rq2_sample.csv"))
+    asg.to_csv(out, index=False)
+    counts = asg[asg["role"] == "validation"]["validator"].value_counts().sort_index().to_dict()
+    print(
+        json.dumps(
+            {
+                "rows": len(asg),
+                "validation": int((asg["role"] == "validation").sum()),
+                "per_validator": counts,
+            }
+        )
+    )
+
+
+def read_codes(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype=str).fillna("")
+    if "number" in df.columns:
+        df["number"] = df["number"].astype(int)
+    return df
+
+
+def _optional(path: Path) -> pd.DataFrame | None:
+    return read_codes(path) if path.exists() else None
+
+
+# --- LLM coder -------------------------------------------------------------------------------------------------
+def prompt_path() -> Path:
+    return config.ROOT / CFG["llm_prompt_file"]
+
+
+def prompt_sha256() -> str:
+    return hashlib.sha256(prompt_path().read_bytes()).hexdigest()
+
+
+def llm_errors(llm: pd.DataFrame, sample: pd.DataFrame, prompt_hash: str) -> list[str]:
+    """Problems of the LLM coder's file (empty list = valid). The codebook is CODES, the single source of truth."""
+    errs: list[str] = []
+    miss = [c for c in LLM_COLS if c not in llm.columns]
+    if miss:
+        return [f"missing columns {miss}"]
+    nums = pd.to_numeric(llm["number"], errors="coerce")
+    if nums.isna().any():
+        errs.append("non-numeric PR numbers")
+        return errs
+    keys = list(zip(llm["repo"], nums.astype(int), strict=True))
+    dup = sorted(k for k, c in Counter(keys).items() if c > 1)
+    if dup:
+        errs.append(f"{len(dup)} PRs coded more than once, e.g. {dup[0]}")
+    want = {(r, int(n)) for r, n in zip(sample["repo"], sample["number"], strict=True)}
+    absent, extra = sorted(want - set(keys)), sorted(set(keys) - want)
+    if absent:
+        errs.append(f"{len(absent)} sampled PRs missing, e.g. {absent[0]}")
+    if extra:
+        errs.append(f"{len(extra)} rows not in the sample, e.g. {extra[0]}")
+    bad = sorted({v for v in llm["primary_code"] if v not in CODES})
+    if bad:
+        errs.append(f"primary_code outside the codebook: {bad}")
+    bad = sorted({v for v in llm["secondary_code"] if v and v not in CODES})
+    if bad:
+        errs.append(f"secondary_code outside the codebook: {bad}")
+    bad = sorted({v for v in llm["confidence"] if v not in CONFIDENCE})
+    if bad:
+        errs.append(f"confidence must be one of {list(CONFIDENCE)}, found {bad}")
+    if (llm["rationale"].str.strip() == "").any():
+        errs.append("empty rationale")
+    if (llm["model"].str.strip() == "").any():
+        errs.append("empty model")
+    wrong = sorted({v for v in llm["prompt_sha256"] if v != prompt_hash})
+    if wrong:
+        errs.append(
+            f"prompt_sha256 does not match {CFG['llm_prompt_file']} ({prompt_hash[:12]}...): {wrong[:2]}"
+        )
+    return errs
+
+
+def load_llm(required: bool = True) -> pd.DataFrame | None:
+    path = CODING_DIR / f"coding_{CFG['llm_coder']}.csv"
+    if not path.exists():
+        if required:
+            raise SystemExit(f"{path} is missing (the LLM coding step has not run)")
+        return None
+    llm = read_codes(path)
+    errs = llm_errors(llm, pd.read_csv(D / "rq2_sample.csv"), prompt_sha256())
+    if errs:
+        raise SystemExit(f"{path.name} is invalid: " + "; ".join(errs))
+    return llm
+
+
+def cmd_llm_check() -> None:
+    llm = load_llm()
+    print(
+        json.dumps(
+            {
+                "rows": len(llm),
+                "confidence": llm["confidence"].value_counts().to_dict(),
+                "models": sorted(set(llm["model"])),
+            }
+        )
+    )
+
+
 # --- coding sheets -----------------------------------------------------------------------------------------------
 CODING_DIR = D / "coding"
 CODER_COLS = ["primary_code", "secondary_code", "build_error_type", "new_code", "note"]
+LLM_VIEW = ("llm_primary", "llm_secondary", "llm_confidence", "llm_rationale", "llm_evidence_quote")
 SHEET_COLS = {  # column -> (header, width)
     "pr_url": ("PR (click to open)", 44),
     "agent": ("Agent", 12),
     "outcome": ("Outcome", 10),
-    "calibration": ("Calibration (code first)", 11),
+    "review_decision": ("REVIEW DECISION (agree / override)", 18),
     "primary_code": ("PRIMARY CODE", 30),
     "secondary_code": ("Secondary code", 30),
     "build_error_type": ("Build error type", 30),
     "new_code": ("New code (inductive)", 24),
     "note": ("Note", 40),
-    "title": ("PR title", 40),
-    "n_changes_requested": ("CHANGES_REQUESTED reviews", 11),
-    "followup_commits": ("Follow-up commits", 50),
-    "review_text": ("Review / thread / comment text", 80),
-    "failed_checks": ("Failed checks", 30),
-    "annotations": ("Check annotations", 50),
-    "log_excerpt": ("CI log excerpt (archived)", 80),
-    "description_excerpt": ("PR description", 50),
-    "evidence_summary": ("Evidence available", 36),
+    "llm_primary": ("LLM primary code", 28),
+    "llm_secondary": ("LLM secondary code", 28),
+    "llm_confidence": ("LLM confidence", 11),
+    "llm_rationale": ("LLM rationale", 60),
+    "llm_evidence_quote": ("LLM evidence quote", 50),
+    **{k: (label, width) for k, label, width in EVIDENCE_FIELDS},
 }
-INPUT_COLS = ("primary_code", "secondary_code", "build_error_type", "new_code", "note")
 FONT = "Arial"
 INPUT_FILL = PatternFill("solid", start_color="FFFF00")
 HEAD_FILL = PatternFill("solid", start_color="D9D9D9")
-CAL_FILL = PatternFill("solid", start_color="FCE4D6")
 THIN = Border(bottom=Side(style="thin", color="BFBFBF"))
+PHASES = ("validation", "review")
 
 
-def coder_rows(coder: str) -> pd.DataFrame:
+def input_cols(phase: str) -> tuple[str, ...]:
+    return (("review_decision",) if phase == "review" else ()) + tuple(CODER_COLS)
+
+
+def sheet_columns(phase: str) -> list[str]:
+    llm = list(LLM_VIEW) if phase == "review" else []  # the validation sheet is blind: no LLM output
+    return ["pr_url", "agent", "outcome", *input_cols(phase), *llm, *(k for k, _, _ in EVIDENCE_FIELDS)]
+
+
+def csv_columns(phase: str) -> list[str]:
+    llm = list(LLM_VIEW) if phase == "review" else []
+    return ["pr_url", "repo", "number", "agent", "outcome", *llm, *input_cols(phase)]
+
+
+def _csv(coder: str, phase: str = "validation") -> Path:
+    return CODING_DIR / (f"coding_{coder}.csv" if phase == "validation" else f"review_{coder}.csv")
+
+
+def coder_rows(coder: str, phase: str = "validation") -> pd.DataFrame:
     s = pd.read_csv(D / "rq2_sample.csv")
     ev = pd.read_csv(D / "rq2_evidence_index.csv") if (D / "rq2_evidence_index.csv").exists() else None
     if ev is None:
         raise SystemExit("run `make analysis-rq2-evidence` first (rq2_evidence_index.csv is missing)")
-    m = s.merge(ev, on=["repo", "number"], how="left")
-    m = m[m["assigned_to"].str.contains(coder)].sort_values(
-        ["calibration", "repo", "number"], ascending=[False, True, True]
-    )
+    if phase == "validation":
+        asg = _optional(D / "rq2_assignment.csv")
+        if asg is None:
+            raise SystemExit("run `make analysis-rq2-assign` first (rq2_assignment.csv is missing)")
+        mine = asg[(asg["role"] == "validation") & (asg["validator"] == coder)][["repo", "number"]]
+        m = s.merge(mine, on=["repo", "number"]).merge(ev, on=["repo", "number"], how="left")
+    else:
+        rv = _optional(D / "rq2_review_assignment.csv")
+        if rv is None:
+            raise SystemExit("rq2_review_assignment.csv is missing (run `sheets --phase review` first)")
+        mine = rv[rv["reviewer"] == coder][["repo", "number"]]
+        llm = load_llm().rename(
+            columns={
+                "primary_code": "llm_primary", "secondary_code": "llm_secondary", "confidence": "llm_confidence",
+                "rationale": "llm_rationale", "evidence_quote": "llm_evidence_quote",
+            }
+        )[["repo", "number", *LLM_VIEW]]  # fmt: skip
+        m = (
+            s.merge(mine, on=["repo", "number"])
+            .merge(llm, on=["repo", "number"])
+            .merge(ev, on=["repo", "number"], how="left")
+        )
+    m = m.sort_values(["repo", "number"]).reset_index(drop=True)
     flags = [c for c in m.columns if c.startswith("src_")]
-    m["evidence_summary"] = m[flags].apply(
-        lambda r: ", ".join(c[4:] for c in flags if r[c] is True or r[c] == "True"), axis=1
-    )
-    for c in CODER_COLS:
+    m["evidence_summary"] = [evidence_summary(r) for _, r in m[flags].iterrows()] if flags else ""
+    for c in input_cols(phase):
         m[c] = ""
     return m
 
 
-def _csv(coder: str) -> Path:
-    return CODING_DIR / f"coding_{coder}.csv"
-
-
-def export_sheet(coder: str, force: bool = False) -> Path | None:
-    """Write coding_<coder>.csv (canonical) and the .xlsx editing surface; never overwrite an existing .xlsx
-    or a CSV that already holds codes."""
+def export_sheet(coder: str, phase: str = "validation", force: bool = False) -> Path | None:
+    """Write the canonical CSV and the .xlsx editing surface of one coder and phase; never overwrite an existing
+    .xlsx or a CSV that already holds codes."""
     CODING_DIR.mkdir(parents=True, exist_ok=True)
-    out = _csv(coder).with_suffix(".xlsx")
+    out = _csv(coder, phase).with_suffix(".xlsx")
     if out.exists() and not force:
         return None
-    df = coder_rows(coder)
-    keep = [c for c in SHEET_COLS if c in df.columns]
-    if not _csv(coder).exists() or force:
-        df[["pr_url", "repo", "number", "agent", "outcome", "calibration", *CODER_COLS]].to_csv(
-            _csv(coder), index=False
-        )
+    df = coder_rows(coder, phase)
+    keep = sheet_columns(phase)
+    inputs = input_cols(phase)
+    if not _csv(coder, phase).exists() or force:
+        df[csv_columns(phase)].to_csv(_csv(coder, phase), index=False)
     wb = Workbook()
     ws = wb.active
     ws.title = "Coding"
     cs = wb.create_sheet("Codes")
-    lists = {"A": CODES, "B": BUILD_ERROR_TYPES}
-    cs["A1"], cs["B1"] = "Code", "Build error type"
+    lists = {"A": CODES, "B": BUILD_ERROR_TYPES, "C": REVIEW_DECISIONS}
+    cs["A1"], cs["B1"], cs["C1"] = "Code", "Build error type", "Review decision"
     for col, vals in lists.items():
         for i, v in enumerate(vals, 2):
             cs[f"{col}{i}"] = v
-    cs.column_dimensions["A"].width = 34
-    cs.column_dimensions["B"].width = 34
+    for col in lists:
+        cs.column_dimensions[col].width = 34
     for j, c in enumerate(keep, 1):
         h = ws.cell(row=1, column=j, value=SHEET_COLS[c][0])
         h.font = Font(name=FONT, bold=True)
-        h.fill = INPUT_FILL if c in INPUT_COLS else HEAD_FILL
+        h.fill = INPUT_FILL if c in inputs else HEAD_FILL
         h.alignment = Alignment(wrap_text=True, vertical="center")
         ws.column_dimensions[get_column_letter(j)].width = SHEET_COLS[c][1]
     for i, row in enumerate(df.to_dict("records"), 2):
+        view = evidence_view(row)
         for j, c in enumerate(keep, 1):
-            v = row.get(c, "")
-            v = "" if v is None or (isinstance(v, float) and math.isnan(v)) else v
-            if c == "calibration":
-                v = "YES" if v in (True, "True") else ""
-            cell = ws.cell(row=i, column=j, value=int(v) if c == "n_changes_requested" and v != "" else v)
+            v = view[c] if c in view else row.get(c, "")
+            v = "" if _blank(v) else v
+            cell = ws.cell(row=i, column=j, value=v)
             cell.font = Font(name=FONT)
-            cell.alignment = Alignment(vertical="top", wrap_text=c not in ("pr_url",))
+            cell.alignment = Alignment(vertical="top", wrap_text=c != "pr_url")
             cell.border = THIN
             if c == "pr_url":
                 cell.hyperlink = v
                 cell.font = Font(name=FONT, color="0563C1", underline="single")
-            if c in INPUT_COLS:
+            if c in inputs:
                 cell.fill = INPUT_FILL
-            elif row.get("calibration") in (True, "True") and c == "calibration":
-                cell.fill = CAL_FILL
     last = len(df) + 1
-    col = {c: get_column_letter(keep.index(c) + 1) for c in INPUT_COLS}
-    for c, rng, msg in (
+    col = {c: get_column_letter(keep.index(c) + 1) for c in inputs}
+    checks = [
         ("primary_code", f"=Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
         ("secondary_code", f"=Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
         ("build_error_type", f"=Codes!$B$2:$B${len(BUILD_ERROR_TYPES) + 1}", "Pick a build error type."),
-    ):
+    ]
+    if phase == "review":
+        checks.append(
+            ("review_decision", f"=Codes!$C$2:$C${len(REVIEW_DECISIONS) + 1}", "agree or override.")
+        )
+    for c, rng, msg in checks:
         dv = DataValidation(
             type="list",
             formula1=rng,
@@ -756,15 +1078,24 @@ def export_sheet(coder: str, force: bool = False) -> Path | None:
     ws.auto_filter.ref = f"A1:{get_column_letter(len(keep))}{last}"
     ws.row_dimensions[1].height = 32
     g = wb.create_sheet("How to fill")
-    lines = [
-        f"RQ2 coding sheet, coder {coder}. Edit only the yellow columns on the 'Coding' sheet.",
-        "Rows marked YES in 'Calibration' are coded by both coders: code them first, independently, without discussion.",
-        "PRIMARY CODE and Secondary code: drop-down from the 'Codes' sheet (see docs/tasks/full/RQ2_CODING_GUIDE.md).",
-        "Build error type: optional, the DevOps-Gym build error type behind a DevOps-Gym code.",
-        "New code: free text for a reason that fits no existing code (inductive); leave the primary code empty then.",
-        "no_evidence only for a reviewed PR where no reason is identifiable. Explain in Note when unsure.",
-        "Save as .xlsx, then run:  make analysis-rq2-sheets   (copies the codes into the CSV; the .xlsx is never overwritten).",
-    ]
+    if phase == "validation":
+        lines = [
+            f"RQ2 validation sheet, coder {coder}. Edit only the yellow columns on the 'Coding' sheet.",
+            "These PRs are yours alone. Code them blind: the LLM's codes are deliberately not shown and must not be looked up.",
+            "PRIMARY CODE and Secondary code: drop-down from the 'Codes' sheet (see docs/tasks/full/RQ2_CODING_GUIDE.md).",
+            "Build error type: optional, the DevOps-Gym build error type behind a DevOps-Gym code.",
+            "New code: free text for a reason that fits no existing code (inductive); leave the primary code empty then.",
+            "no_evidence only for a reviewed PR where no reason is identifiable. Explain in Note when unsure.",
+            "Save as .xlsx, then run:  make analysis-rq2-sheets-validation   (copies the codes into the CSV; the .xlsx is never overwritten).",
+        ]
+    else:
+        lines = [
+            f"RQ2 review sheet, coder {coder}. The LLM's code, confidence, rationale and quote are shown (grey columns).",
+            "Decide from the evidence columns, not from the LLM's rationale alone. Open the PR link when the sheet text is not enough.",
+            "REVIEW DECISION: agree = the LLM's primary code is right (leave the yellow code columns empty);",
+            "override = it is wrong: fill PRIMARY CODE (and Secondary code / Build error type / New code / Note as needed).",
+            "Save as .xlsx, then run:  make analysis-rq2-sheets-review   (copies the decisions into the CSV; the .xlsx is never overwritten).",
+        ]
     for r, t in enumerate(lines, 1):
         g.cell(row=r, column=1, value=t).font = Font(name=FONT, bold=(r == 1))
     g.column_dimensions["A"].width = 120
@@ -772,23 +1103,24 @@ def export_sheet(coder: str, force: bool = False) -> Path | None:
     return out
 
 
-def import_sheet(coder: str) -> dict | None:
+def import_sheet(coder: str, phase: str = "validation") -> dict | None:
     """Copy the coder columns from the .xlsx into the CSV by pr_url. Returns counts, None without a sheet."""
-    src = _csv(coder).with_suffix(".xlsx")
+    src = _csv(coder, phase).with_suffix(".xlsx")
     if not src.exists():
         return None
+    inputs = input_cols(phase)
     wb = load_workbook(src, data_only=True, read_only=True)
     rows = list(wb["Coding"].iter_rows(values_only=True))
     head = list(rows[0])
-    idx = {c: head.index(SHEET_COLS[c][0]) for c in ("pr_url", *INPUT_COLS)}
+    idx = {c: head.index(SHEET_COLS[c][0]) for c in ("pr_url", *inputs)}
     got = {}
     for r in rows[1:]:
         if r[idx["pr_url"]]:
-            got[r[idx["pr_url"]]] = {c: str(r[idx[c]] or "").strip() for c in INPUT_COLS}
-    df = pd.read_csv(_csv(coder), dtype=str).fillna("")
+            got[r[idx["pr_url"]]] = {c: str(r[idx[c]] or "").strip() for c in inputs}
+    df = pd.read_csv(_csv(coder, phase), dtype=str).fillna("")
     unknown = sorted(set(got) - set(df["pr_url"]))
     if unknown:
-        raise SystemExit(f"{src.name}: PR URLs not in {_csv(coder).name}: {unknown[:3]}")
+        raise SystemExit(f"{src.name}: PR URLs not in {_csv(coder, phase).name}: {unknown[:3]}")
     for c in ("primary_code", "secondary_code"):
         bad = sorted({v[c] for v in got.values() if v[c] and v[c] not in CODES})
         if bad:
@@ -802,162 +1134,293 @@ def import_sheet(coder: str) -> dict | None:
     )
     if bad:
         raise SystemExit(f"{src.name}: invalid build_error_type values {bad}")
-    for c in INPUT_COLS:
+    if phase == "review":
+        bad = sorted(
+            {
+                v["review_decision"]
+                for v in got.values()
+                if v["review_decision"] not in ("", *REVIEW_DECISIONS)
+            }
+        )
+        if bad:
+            raise SystemExit(f"{src.name}: invalid review_decision values {bad}")
+        for url, v in got.items():
+            has_code = bool(v["primary_code"] or v["new_code"])
+            if v["review_decision"] == "agree" and has_code:
+                raise SystemExit(f"{src.name}: {url}: decision agree must not carry a code (use override)")
+            if v["review_decision"] == "override" and not has_code:
+                raise SystemExit(f"{src.name}: {url}: decision override needs a primary code or a new code")
+            if v["review_decision"] == "" and has_code:
+                raise SystemExit(f"{src.name}: {url}: a code is filled without a review decision")
+    for c in inputs:
         df[c] = [got.get(u, {}).get(c, old) for u, old in zip(df["pr_url"], df[c], strict=True)]
-    df.to_csv(_csv(coder), index=False)
-    filled = df["primary_code"].ne("") | df["new_code"].ne("")
-    return {"rows": len(df), "coded": int(filled.sum())}
+    df.to_csv(_csv(coder, phase), index=False)
+    done = (
+        df["review_decision"].ne("")
+        if phase == "review"
+        else (df["primary_code"].ne("") | df["new_code"].ne(""))
+    )
+    return {"rows": len(df), "coded": int(done.sum())}
 
 
-def cmd_sheets(force: bool = False) -> None:
-    for coder in CFG["coders"]:
-        out = export_sheet(coder, force=force)
-        print(f"coder {coder}: " + (f"wrote {out.name}" if out else "sheet exists, kept"))
-        print(f"coder {coder}: import {import_sheet(coder)}")
+def cmd_sheets(phase: str, force: bool = False) -> None:
+    if phase == "review":
+        out = D / "rq2_review_assignment.csv"
+        if out.exists():
+            print(f"{out.name} exists and is frozen, kept")
+        else:
+            asg = _optional(D / "rq2_assignment.csv")
+            if asg is None:
+                raise SystemExit("run `make analysis-rq2-assign` first")
+            rv = assign_review(asg, load_llm())
+            rv.to_csv(out, index=False)
+            print(
+                json.dumps(
+                    {
+                        "review_rows": len(rv),
+                        "by_reason": rv["reason"].value_counts().to_dict(),
+                        "by_reviewer": rv["reviewer"].value_counts().sort_index().to_dict(),
+                    }
+                )
+            )
+    for coder in humans():
+        res = export_sheet(coder, phase, force=force)
+        print(f"coder {coder} ({phase}): " + (f"wrote {res.name}" if res else "sheet exists, kept"))
+        print(f"coder {coder} ({phase}): import {import_sheet(coder, phase)}")
 
 
-# --- kappa and adjudication ------------------------------------------------------------------------------------
-def _codes_of(row: pd.Series) -> set[str]:
-    return {c for c in (row["primary_code"], row["secondary_code"]) if c}
+# --- human vs LLM kappa, disagreements and adjudication ------------------------------------------------------------
+def human_label(row) -> str:
+    """Primary label of a human row: the code, or `new_code` when only an inductive code was proposed."""
+    return row["primary_code"] or ("new_code" if row["new_code"] else "")
 
 
-def load_coding() -> dict[str, pd.DataFrame]:
-    return {c: pd.read_csv(_csv(c), dtype=str).fillna("") for c in CFG["coders"] if _csv(c).exists()}
+def load_validation() -> pd.DataFrame:
+    """Human validation codes of all coders, one row per PR, with the validator in `validator`."""
+    frames = []
+    for c in humans():
+        if _csv(c).exists():
+            df = read_codes(_csv(c))
+            df["validator"] = c
+            frames.append(df)
+    if not frames:
+        return pd.DataFrame(
+            columns=["repo", "number", "primary_code", "secondary_code", "new_code", "note", "validator"]
+        )
+    return pd.concat(frames, ignore_index=True)
 
 
-def kappa_report(a: pd.DataFrame, b: pd.DataFrame) -> dict:
-    """Kappa on the calibration rows both coders have coded: per code (presence among primary/secondary) and
-    overall (primary code, nominal)."""
-    m = a.merge(b, on="pr_url", suffixes=("_a", "_b"))
-    m = m[
-        (m["calibration_a"].isin(["True", "YES"])) & (m["primary_code_a"] != "") & (m["primary_code_b"] != "")
+def validation_pairs(val: pd.DataFrame, llm: pd.DataFrame) -> pd.DataFrame:
+    m = val.merge(
+        llm[["repo", "number", "primary_code", "secondary_code"]],
+        on=["repo", "number"],
+        suffixes=("_h", "_l"),
+    )
+    m["label_h"] = [
+        human_label({"primary_code": p, "new_code": n})
+        for p, n in zip(m["primary_code_h"], m["new_code"], strict=True)
     ]
+    return m[m["label_h"] != ""].reset_index(drop=True)
+
+
+def kappa_report(val: pd.DataFrame, llm: pd.DataFrame, n_validation: int) -> dict:
+    """Human vs LLM on the validation rows: overall kappa on the primary code (decision rule), plus per human coder
+    and per code (presence among primary/secondary), both informational."""
+    m = validation_pairs(val, llm)
     n = len(m)
-    out: dict = {"n_pairs": n, "kappa_min": CFG["kappa_min"], "per_code": {}, "overall": None}
+    out: dict = {
+        "n_validation": n_validation, "n_pairs": n, "kappa_min": CFG["kappa_min"], "complete": n == n_validation > 0,
+        "overall": None, "per_human": {}, "per_code": {}, "passed": None,
+    }  # fmt: skip
     if n == 0:
-        out["passed"] = None
         return out
-    out["overall"] = cohen_kappa(m["primary_code_a"].tolist(), m["primary_code_b"].tolist())
-    out["percent_agreement_primary"] = float(100 * (m["primary_code_a"] == m["primary_code_b"]).mean())
-    sets_a = [{c for c in (r.primary_code_a, r.secondary_code_a) if c} for r in m.itertuples()]
-    sets_b = [{c for c in (r.primary_code_b, r.secondary_code_b) if c} for r in m.itertuples()]
-    for code in CODES:
-        ia, ib = [code in s for s in sets_a], [code in s for s in sets_b]
-        out["per_code"][code] = {
-            "n_a": sum(ia),
-            "n_b": sum(ib),
-            "kappa": cohen_kappa(ia, ib) if (any(ia) or any(ib)) else None,
+    out["overall"] = cohen_kappa(m["label_h"].tolist(), m["primary_code_l"].tolist())
+    out["percent_agreement_primary"] = float(100 * (m["label_h"] == m["primary_code_l"]).mean())
+    for h in humans():
+        sub = m[m["validator"] == h]
+        out["per_human"][h] = {
+            "n": len(sub),
+            "kappa": cohen_kappa(sub["label_h"].tolist(), sub["primary_code_l"].tolist())
+            if len(sub)
+            else None,
+            "percent_agreement": float(100 * (sub["label_h"] == sub["primary_code_l"]).mean())
+            if len(sub)
+            else None,
         }
-    out["passed"] = bool(out["overall"] is not None and out["overall"] >= CFG["kappa_min"])
+    sets_h = [{c for c in (r.primary_code_h, r.secondary_code_h) if c} for r in m.itertuples()]
+    sets_l = [{c for c in (r.primary_code_l, r.secondary_code_l) if c} for r in m.itertuples()]
+    for code in CODES:
+        ih, il = [code in s for s in sets_h], [code in s for s in sets_l]
+        out["per_code"][code] = {
+            "n_human": sum(ih),
+            "n_llm": sum(il),
+            "kappa": cohen_kappa(ih, il) if (any(ih) or any(il)) else None,
+        }
+    if out["complete"]:
+        out["passed"] = bool(out["overall"] is not None and out["overall"] >= CFG["kappa_min"])
     return out
 
 
-def disagreements(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
-    m = a.merge(b, on="pr_url", suffixes=("_a", "_b"))
-    m = m[m["calibration_a"].isin(["True", "YES"])]
+def disagreements(val: pd.DataFrame, llm: pd.DataFrame) -> pd.DataFrame:
+    """Validation rows where the human primary code differs from the LLM's, with the rotating adjudicator."""
+    m = validation_pairs(val, llm)
     rows = []
     for r in m.itertuples():
-        sa = {c for c in (r.primary_code_a, r.secondary_code_a) if c}
-        sb = {c for c in (r.primary_code_b, r.secondary_code_b) if c}
-        if r.primary_code_a != r.primary_code_b or sa != sb:
+        if r.label_h != r.primary_code_l:
             rows.append(
                 {
-                    "pr_url": r.pr_url,
-                    "outcome": r.outcome_a,
-                    "primary_a": r.primary_code_a,
-                    "secondary_a": r.secondary_code_a,
-                    "new_a": r.new_code_a,
-                    "note_a": r.note_a,
-                    "primary_b": r.primary_code_b,
-                    "secondary_b": r.secondary_code_b,
-                    "new_b": r.new_code_b,
-                    "note_b": r.note_b,
+                    "repo": r.repo, "number": r.number, "validator": r.validator, "adjudicator": adjudicator_for(r.validator),
+                    "human_primary": r.label_h, "human_secondary": r.secondary_code_h, "human_new_code": r.new_code,
+                    "human_note": r.note, "llm_primary": r.primary_code_l, "llm_secondary": r.secondary_code_l,
                 }
-            )
+            )  # fmt: skip
     return pd.DataFrame(rows)
 
 
 def cmd_kappa() -> None:
-    cod = load_coding()
-    if len(cod) < 2:
-        raise SystemExit("both coder CSVs are needed (run analysis-rq2-sheets)")
-    a, b = cod[CFG["coders"][0]], cod[CFG["coders"][1]]
-    rep = kappa_report(a, b)
-    dis = disagreements(a, b)
+    llm = load_llm()
+    asg = _optional(D / "rq2_assignment.csv")
+    if asg is None:
+        raise SystemExit("run `make analysis-rq2-assign` first")
+    val = load_validation()
+    rep = kappa_report(val, llm, int((asg["role"] == "validation").sum()))
+    dis = disagreements(val, llm)
     dis.to_csv(D / "rq2_disagreements.csv", index=False)
     adj = D / "rq2_adjudication.csv"
-    if len(dis) and not adj.exists():  # template for the third coder; never overwritten
-        pd.DataFrame(
-            {"pr_url": dis["pr_url"], "final_primary": "", "final_secondary": "", "note": ""}
-        ).to_csv(adj, index=False)
+    note = None
+    if rep["complete"] and len(dis) and not adj.exists():  # template for the adjudicators; never overwritten
+        sample = pd.read_csv(D / "rq2_sample.csv")[["repo", "number", "pr_url"]]
+        t = dis.merge(sample, on=["repo", "number"])
+        t = t[
+            [
+                "repo",
+                "number",
+                "pr_url",
+                "validator",
+                "adjudicator",
+                "human_primary",
+                "human_secondary",
+                "llm_primary",
+                "llm_secondary",
+            ]
+        ]
+        t.assign(final_primary="", final_secondary="", note="").to_csv(adj, index=False)
+    elif not rep["complete"]:
+        note = f"validation incomplete ({rep['n_pairs']} of {rep['n_validation']}): adjudication template not written yet"
     rep["disagreements"] = len(dis)
     (D / "rq2_kappa.json").write_text(json.dumps(rep, indent=2) + "\n", "utf-8")
     print(json.dumps({k: rep[k] for k in ("n_pairs", "overall", "passed", "disagreements")}))
+    if note:
+        print(note)
+    if rep["passed"] is False:
+        print(f"kappa {rep['overall']:.2f} < {rep['kappa_min']}: the study falls back to full human coding")
 
 
 # --- final codes, summary, report, table ----------------------------------------------------------------------
-def final_codes() -> pd.DataFrame:
-    """Final primary/secondary code per sampled PR: agreed calibration codes, adjudicated disagreements, and the
-    assigned coder's codes elsewhere. Rows without a decision keep `status` unresolved/uncoded."""
-    s = pd.read_csv(D / "rq2_sample.csv")
-    cod = load_coding()
-    adj = (
-        pd.read_csv(D / "rq2_adjudication.csv", dtype=str).fillna("")
-        if (D / "rq2_adjudication.csv").exists()
-        else pd.DataFrame(columns=["pr_url", "final_primary", "final_secondary"])
-    )
-    adj_map = adj.set_index("pr_url")[["final_primary", "final_secondary"]].to_dict("index")
-    idx = {c: df.set_index("pr_url") for c, df in cod.items()}
+FINAL_SOURCES = ("adjudicated", "validation_agreed", "review_override", "review_agree", "llm_accepted")
+
+
+def wilson_ci(k: int, n: int, z: float | None = None) -> tuple[float, float] | None:
+    """Wilson score interval (in percent) for k successes of n."""
+    if n == 0:
+        return None
+    z = z or CFG["z"]
+    p = k / n
+    d = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return 100 * max(0.0, centre - half), 100 * min(1.0, centre + half)
+
+
+def resolve_final(sample, assignment, llm, review_assignment, val, rev, adj) -> pd.DataFrame:
+    """Final primary/secondary code per sampled PR with its source; precedence: adjudicated (validation
+    disagreement) > validation agreed > review override > review agree > LLM accepted. Anything else is pending_*."""
+
+    def idx(df, cols=("repo", "number")):
+        return (
+            {}
+            if df is None or not len(df)
+            else {(r["repo"], int(r["number"])): r for r in df.to_dict("records")}
+        )
+
+    asg, L, rva, V, RV, AD = idx(assignment), idx(llm), idx(review_assignment), idx(val), idx(rev), idx(adj)
     rows = []
-    for r in s.itertuples():
-        base = {
-            "pr_url": r.pr_url,
-            "repo": r.repo,
-            "number": r.number,
-            "agent": r.agent,
-            "outcome": r.outcome,
+    for r in sample.itertuples():
+        k = (r.repo, int(r.number))
+        base = {"pr_url": r.pr_url, "repo": r.repo, "number": k[1], "agent": r.agent, "outcome": r.outcome}
+        out = {
+            "primary": "",
+            "secondary": "",
+            "new_code": "",
+            "source": "",
+            "review_reason": "",
+            "llm_confidence": "",
         }
-        coders = r.assigned_to.split("+")
-        got = [idx[c].loc[r.pr_url] for c in coders if c in idx and r.pr_url in idx[c].index]
-        got = [g for g in got if g["primary_code"] or g["new_code"]]
-        if len(got) < len(coders):
-            rows.append({**base, "primary": "", "secondary": "", "status": "uncoded"})
-        elif len(got) == 1:
-            g = got[0]
-            rows.append(
-                {
-                    **base,
-                    "primary": g["primary_code"] or "new_code",
-                    "secondary": g["secondary_code"],
-                    "status": "single",
-                    "new_code": g["new_code"],
-                }
-            )
+
+        def done(source, primary, secondary="", new_code="", out=out):
+            out.update(primary=primary, secondary=secondary, new_code=new_code, source=source)
+
+        if k not in asg:
+            out["source"] = "pending_assignment"
+        elif k not in L:
+            out["source"] = "pending_llm"
         else:
-            a, b = got
-            if a["primary_code"] == b["primary_code"] and _codes_of(a) == _codes_of(b):
-                rows.append(
-                    {
-                        **base,
-                        "primary": a["primary_code"] or "new_code",
-                        "secondary": a["secondary_code"],
-                        "status": "agreed",
-                        "new_code": a["new_code"],
-                    }
-                )
-            elif adj_map.get(r.pr_url, {}).get("final_primary"):
-                d = adj_map[r.pr_url]
-                rows.append(
-                    {
-                        **base,
-                        "primary": d["final_primary"],
-                        "secondary": d["final_secondary"],
-                        "status": "adjudicated",
-                    }
-                )
+            lm = L[k]
+            out["llm_confidence"] = lm["confidence"]
+            if asg[k]["role"] == "validation":
+                h = V.get(k)
+                lab = human_label(h) if h else ""
+                if not lab:
+                    out["source"] = "pending_validation"
+                elif lab != lm["primary_code"]:
+                    d = AD.get(k)
+                    if d and d["final_primary"]:
+                        done("adjudicated", d["final_primary"], d["final_secondary"])
+                    else:
+                        out["source"] = "pending_adjudication"
+                else:
+                    done("validation_agreed", lab, h["secondary_code"], h["new_code"])
+            elif review_assignment is None:
+                out["source"] = "pending_review_assignment"
+            elif k not in rva:
+                done("llm_accepted", lm["primary_code"], lm["secondary_code"])
             else:
-                rows.append({**base, "primary": "", "secondary": "", "status": "unresolved"})
-    return pd.DataFrame(rows).fillna("")
+                out["review_reason"] = rva[k]["reason"]
+                v = RV.get(k)
+                dec = v["review_decision"] if v else ""
+                if dec == "agree":
+                    done("review_agree", lm["primary_code"], lm["secondary_code"])
+                elif dec == "override":
+                    done("review_override", human_label(v), v["secondary_code"], v["new_code"])
+                else:
+                    out["source"] = "pending_review"
+        rows.append({**base, **out})
+    return pd.DataFrame(rows)
+
+
+def final_codes() -> pd.DataFrame:
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    llm = load_llm(required=False)
+    rev = [read_codes(_csv(c, "review")) for c in humans() if _csv(c, "review").exists()]
+    adj = _optional(D / "rq2_adjudication.csv")
+    if adj is not None and (bad := sorted({v for v in adj["final_primary"] if v and v not in CODES})):
+        raise SystemExit(f"rq2_adjudication.csv: invalid final_primary values {bad}")
+    return resolve_final(
+        sample, _optional(D / "rq2_assignment.csv"), llm, _optional(D / "rq2_review_assignment.csv"),
+        load_validation(), pd.concat(rev, ignore_index=True) if rev else None, adj,
+    )  # fmt: skip
+
+
+def spot_check_stats(final: pd.DataFrame) -> dict:
+    """Agreement of the human reviewer with the LLM on the spot-checked (non-low-confidence) rows."""
+    sc = final[(final["review_reason"] == "spot_check")]
+    done = sc[sc["source"].isin(("review_agree", "review_override"))]
+    k = int((done["source"] == "review_agree").sum())
+    ci = wilson_ci(k, len(done))
+    return {
+        "n_assigned": len(sc), "n_reviewed": len(done), "n_agree": k, "n_override": len(done) - k,
+        "agreement_pct": share(k, len(done)), "ci95_low_pct": ci[0] if ci else None, "ci95_high_pct": ci[1] if ci else None,
+    }  # fmt: skip
 
 
 def share(n: int, total: int) -> float | None:
@@ -967,17 +1430,26 @@ def share(n: int, total: int) -> float | None:
 def build_summary(
     final: pd.DataFrame, evidence: pd.DataFrame | None, sampling: dict, kappa: dict | None
 ) -> dict:
-    coded = final[final["status"].isin(["single", "agreed", "adjudicated"])]
+    coded = final[final["source"].isin(FINAL_SOURCES)]
     n = len(coded)
     s: dict = {
         "sampling": sampling,
         "coding": {
             "sample_n": len(final),
             "coded_n": n,
-            "status_counts": {k: int(v) for k, v in final["status"].value_counts().items()},
+            "source_counts": {k: int(v) for k, v in final["source"].value_counts().items()},
             "complete": n == len(final) and len(final) > 0,
         },
         "kappa": kappa,
+        "spot_check": spot_check_stats(final),
+        "review": {
+            "low_confidence_assigned": int((final["review_reason"] == "low_confidence").sum()),
+            "spot_check_assigned": int((final["review_reason"] == "spot_check").sum()),
+        },
+        "llm_confidence_counts": {
+            k: int(v)
+            for k, v in final[final["llm_confidence"] != ""]["llm_confidence"].value_counts().items()
+        },
         "table": {},
     }
     if n:
@@ -1050,7 +1522,7 @@ def write_outputs(s: dict, counts: dict) -> None:
         f"- APRs in the RQ1 analysis set: {counts['apr_analysis_set']}; rejected (closed unmerged): {counts['rejected']}; revised (merged with CHANGES_REQUESTED or a follow-up commit touching build/CI): {counts['revised']} ({counts['revised_by_changes_requested']} by review, {counts['revised_by_buildci_followup']} by build/CI follow-up, {counts['revised_by_both']} by both); merged without revision (not in RQ2): {counts['merged_clean']}.",
         f"- Cochran n0 = {samp['cochran_n0']:.1f} ({s['params']['confidence_pct']}% confidence, {s['params']['margin_pct']}% margin); with finite-population correction the sample is {samp['sample_n']} of {samp['population_n']} PRs"
         + (" (whole population)." if samp["take_all"] else "."),
-        f"- Calibration subset coded by both coders: {samp.get('calibration_n', 0)} PRs.",
+        f"- Validation subset (seeded calibration share, coded blind by the human coders and compared with the LLM): {samp.get('calibration_n', 0)} PRs.",
         "",
     ]
     if ev:
@@ -1062,19 +1534,53 @@ def write_outputs(s: dict, counts: dict) -> None:
             f"- With archived CI-log evidence: {ev['with_ci_log']} ({fmt(ev['share_with_log_pct'])}%). With any evidence besides the description: {ev['with_any_evidence']} ({fmt(ev['share_with_any_evidence_pct'])}%).",
             "",
         ]
-    md += ["## Inter-coder agreement (calibration subset)", ""]
+    md += ["## Coding method and agreement (LLM-assisted coding with human validation)", ""]
+    md += [
+        f"- The LLM coder (`{s['params']['llm_model']}`) coded every sampled PR from its evidence packet; humans coded the validation subset blind, reviewed all low-confidence LLM codes and a seeded spot-check of {s['params']['spot_check_share_pct']}% of the other PRs (Ahmed et al., MSR; DOI in the coding guide).",
+    ]
     if k.get("n_pairs"):
         md += [
-            f"- Cohen's kappa (primary code, {k['n_pairs']} PRs coded by both): {fmt(k['overall'], 2)}; percent agreement {fmt(k['percent_agreement_primary'])}%; threshold {k['kappa_min']}: {'reached' if k['passed'] else 'NOT reached'}.",
+            f"- Cohen's kappa, human vs LLM (primary code, {k['n_pairs']} of {k['n_validation']} validation PRs coded): {fmt(k['overall'], 2)}; percent agreement {fmt(k['percent_agreement_primary'])}%; threshold {k['kappa_min']}: "
+            + (
+                "reached."
+                if k["passed"]
+                else (
+                    "NOT reached."
+                    if k["passed"] is False
+                    else "not decidable until all validation PRs are coded."
+                )
+            ),
             "",
-            "| Code | Coder A | Coder B | kappa |",
+            "| Validator | PRs | kappa vs LLM | agreement % |",
             "|---|---|---|---|",
         ]
         md += [
-            f"| `{c}` | {v['n_a']} | {v['n_b']} | {fmt(v['kappa'], 2)} |" for c, v in k["per_code"].items()
+            f"| {h} | {v['n']} | {fmt(v['kappa'], 2)} | {fmt(v['percent_agreement'])} |"
+            for h, v in k["per_human"].items()
+        ]
+        md += ["", "| Code (presence) | Human | LLM | kappa |", "|---|---|---|---|"]
+        md += [
+            f"| `{c}` | {v['n_human']} | {v['n_llm']} | {fmt(v['kappa'], 2)} |"
+            for c, v in k["per_code"].items()
         ]
     else:
-        md += [f"{NA}: no calibration PRs coded by both coders yet."]
+        md += [f"- {NA}: no validation PRs coded by a human yet."]
+    sc = s["spot_check"]
+    md += [""]
+    if sc["n_reviewed"]:
+        md += [
+            f"- Spot-check of non-low-confidence LLM codes: {sc['n_agree']} of {sc['n_reviewed']} reviewed PRs agreed ({fmt(sc['agreement_pct'])}%; 95% Wilson CI {fmt(sc['ci95_low_pct'])} to {fmt(sc['ci95_high_pct'])}%); {sc['n_override']} overridden.",
+        ]
+    else:
+        md += [
+            f"- Spot-check agreement: {NA} (no spot-checked PR reviewed yet; {sc['n_assigned']} assigned)."
+        ]
+    md += [
+        f"- Low-confidence LLM codes sent to human review: {s['review']['low_confidence_assigned']}; spot-check PRs assigned: {s['review']['spot_check_assigned']}.",
+        "- Final codes by source: "
+        + (", ".join(f"{src} {n}" for src, n in s["coding"]["source_counts"].items()) or NA)
+        + ".",
+    ]
     md += ["", "## Reasons (final codes, primary code per PR)", ""]
     if coded_n and s["coding"]["complete"]:
         cs = s["category_share_pct"]
@@ -1086,7 +1592,7 @@ def write_outputs(s: dict, counts: dict) -> None:
         ]
     else:
         md += [
-            f"{NA}: coding is not complete ({coded_n} of {s['coding']['sample_n']} PRs have a final code; status counts {s['coding']['status_counts']})."
+            f"{NA}: coding is not complete ({coded_n} of {s['coding']['sample_n']} PRs have a final code; sources {s['coding']['source_counts']})."
         ]
     md += [
         "",
@@ -1163,10 +1669,24 @@ def cmd_report() -> None:
     final = final_codes()
     final.to_csv(D / "rq2_final_codes.csv", index=False)
     ev = pd.read_csv(D / "rq2_evidence_index.csv") if (D / "rq2_evidence_index.csv").exists() else None
-    kappa = json.loads((D / "rq2_kappa.json").read_text("utf-8")) if (D / "rq2_kappa.json").exists() else None
+    llm = load_llm(required=False)
+    asg = _optional(D / "rq2_assignment.csv")
+    kappa = (
+        kappa_report(load_validation(), llm, int((asg["role"] == "validation").sum()))
+        if llm is not None and asg is not None
+        else None
+    )
+    if kappa and kappa["passed"] is False:
+        raise SystemExit(
+            f"validation kappa {kappa['overall']:.2f} < {kappa['kappa_min']}: LLM-assisted coding is not accepted; "
+            "the study falls back to full human coding (not implemented here). No report written."
+        )
     s = rq1._clean(build_summary(final, ev, sampling_full, kappa))
     s["population"] = counts
-    s["params"] = {"confidence_pct": 95, "margin_pct": 5, "z": CFG["z"], "seed": config.SEED}
+    s["params"] = {
+        "confidence_pct": 95, "margin_pct": 5, "z": CFG["z"], "seed": config.SEED, "llm_model": CFG["llm_model"],
+        "spot_check_share_pct": round(100 * CFG["spot_check_share"]),
+    }  # fmt: skip
     R.mkdir(parents=True, exist_ok=True)
     (R / "rq2_summary.json").write_text(json.dumps(s, indent=2) + "\n", "utf-8")
     write_outputs(s, counts)
@@ -1179,8 +1699,13 @@ def cmd_report() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=["sample", "evidence", "sheets", "kappa", "report"])
-    ap.add_argument("--force", action="store_true", help="sample/sheets: overwrite frozen files")
+    ap.add_argument(
+        "step", choices=["sample", "evidence", "assign", "packets", "llm-check", "sheets", "kappa", "report"]
+    )
+    ap.add_argument("--phase", choices=PHASES, help="sheets: validation (blind) or review")
+    ap.add_argument(
+        "--force", action="store_true", help="sample/assign/packets/sheets: overwrite existing files"
+    )
     ap.add_argument(
         "--offline", action="store_true", help="evidence: use only the collection records (no API)"
     )
@@ -1198,8 +1723,16 @@ def main() -> None:
         cmd_evidence(
             fetch=not a.offline, limit=a.limit, rest_annotations=a.rest_annotations, refresh=a.refresh
         )
+    elif a.step == "assign":
+        cmd_assign(a.force)
+    elif a.step == "packets":
+        cmd_packets(a.force, a.limit)
+    elif a.step == "llm-check":
+        cmd_llm_check()
     elif a.step == "sheets":
-        cmd_sheets(a.force)
+        if not a.phase:
+            raise SystemExit("sheets needs --phase validation|review")
+        cmd_sheets(a.phase, a.force)
     elif a.step == "kappa":
         cmd_kappa()
     else:

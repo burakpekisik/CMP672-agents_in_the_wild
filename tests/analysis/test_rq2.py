@@ -101,8 +101,6 @@ def test_sample_is_seeded_stratified_and_frozen(dirs):
     share_rej = (s1["outcome"] == "rejected").mean()
     assert abs(share_rej - 0.7) < 0.02
     assert s1["calibration"].sum() == -(-len(s1) // 5)  # ceil(20%)
-    assert set(s1[~s1["calibration"]]["assigned_to"]) == {"A", "B"}
-    assert set(s1[s1["calibration"]]["assigned_to"]) == {"A+B"}
 
 
 def test_small_population_takes_all(dirs):
@@ -203,16 +201,212 @@ def test_kappa_hand_computed():
     assert rq2.cohen_kappa([], []) is None
 
 
-def fill(path_csv, coder_codes):
-    df = pd.read_csv(path_csv, dtype=str).fillna("")
-    for i, c in enumerate(coder_codes):
-        if i < len(df):
-            df.loc[i, "primary_code"] = c
-    df.to_csv(path_csv, index=False)
+def sample_frame(n=374, n_cal=75):
+    return pd.DataFrame(
+        {
+            "repo": [f"o/r{i % 7}" for i in range(n)], "number": list(range(1, n + 1)),
+            "pr_url": [f"https://github.com/o/r{i % 7}/pull/{i + 1}" for i in range(n)],
+            "agent": "copilot", "outcome": ["rejected" if i % 3 else "revised" for i in range(n)],
+            "revised_basis": "", "calibration": [i < n_cal for i in range(n)],
+        }
+    )  # fmt: skip
 
 
-def test_sheets_kappa_report_end_to_end(dirs):
-    pop, counts = rq2.build_population(synthetic_prs())
+def test_validation_assignment_deterministic_disjoint_balanced():
+    s = sample_frame()
+    a1, a2 = rq2.assign_validation(s), rq2.assign_validation(s)
+    assert a1.equals(a2) and len(a1) == 374
+    val = a1[a1["role"] == "validation"]
+    assert len(val) == 75 and set(val["number"]) == set(s[s["calibration"]]["number"])
+    assert val["validator"].value_counts().to_dict() == {"A": 25, "B": 25, "C": 25}
+    assert val["number"].is_unique and (a1[a1["role"] == "llm_only"]["validator"] == "").all()
+    assert not a1.equals(rq2.assign_validation(s, seed=1))  # the seed matters
+
+
+def llm_frame(s, low_every=5):
+    return pd.DataFrame(
+        {
+            "repo": s["repo"], "number": s["number"], "primary_code": "domain_knowledge", "secondary_code": "",
+            "confidence": ["low" if i % low_every == 0 else ("high" if i % 2 else "medium") for i in range(len(s))],
+            "rationale": "because", "evidence_quote": "q", "model": "claude-sonnet-5-5", "prompt_sha256": "h",
+        }
+    )  # fmt: skip
+
+
+def test_review_assignment_disjoint_balanced_and_spot_share():
+    s = sample_frame()
+    asg = rq2.assign_validation(s)
+    llm = llm_frame(s)
+    rv = rq2.assign_review(asg, llm)
+    assert rv.equals(rq2.assign_review(asg, llm))
+    only = asg[asg["role"] == "llm_only"]
+    assert set(rv["number"]) <= set(only["number"]) and rv["number"].is_unique
+    conf = dict(zip(llm["number"], llm["confidence"], strict=True))
+    low = [n for n in only["number"] if conf[n] == "low"]
+    assert set(rv[rv["reason"] == "low_confidence"]["number"]) == set(low)
+    rest = len(only) - len(low)
+    assert (rv["reason"] == "spot_check").sum() == -(-rest // 10)
+    assert all(conf[n] != "low" for n in rv[rv["reason"] == "spot_check"]["number"])
+    for part in (rv, rv[rv["reason"] == "low_confidence"], rv[rv["reason"] == "spot_check"]):
+        c = part["reviewer"].value_counts()
+        assert set(c.index) == {"A", "B", "C"} and c.max() - c.min() <= 1
+
+
+def test_rotation_adjudicator_differs_from_coder():
+    assert [rq2.adjudicator_for(x) for x in "ABC"] == ["B", "C", "A"]
+    assert all(rq2.adjudicator_for(x) != x for x in "ABC")
+
+
+def test_wilson_interval():
+    lo, hi = rq2.wilson_ci(9, 10)
+    assert 55 < lo < 60 and 97 < hi < 99  # Wilson 95% for 9/10: 59.6% to 98.2%
+    assert rq2.wilson_ci(0, 0) is None
+
+
+def human_frame(s, assignment, wrong=()):
+    v = assignment[assignment["role"] == "validation"].copy()
+    v["primary_code"] = [("toolchain_environment" if n in wrong else "domain_knowledge") for n in v["number"]]
+    v["secondary_code"], v["new_code"], v["note"] = "", "", ""
+    return v[["repo", "number", "primary_code", "secondary_code", "new_code", "note", "validator"]]
+
+
+def test_kappa_human_vs_llm():
+    s = sample_frame()
+    asg = rq2.assign_validation(s)
+    llm = llm_frame(s)
+    llm.loc[llm["number"] <= 75, "primary_code"] = [
+        "domain_knowledge" if n % 2 else "toolchain_environment" for n in range(1, 76)
+    ]
+    # humans always say domain_knowledge: agree on odd numbers only
+    rep = rq2.kappa_report(human_frame(s, asg), llm, 75)
+    assert rep["n_pairs"] == 75 and rep["complete"]
+    assert rep["percent_agreement_primary"] == pytest.approx(100 * 38 / 75)
+    assert rep["overall"] == pytest.approx(0.0, abs=1e-9)  # constant rater: kappa 0
+    assert rep["passed"] is False and set(rep["per_human"]) == {"A", "B", "C"}
+    full = rq2.kappa_report(human_frame(s, asg), llm_frame(s), 75)
+    assert full["overall"] == 1.0 and full["passed"] is True
+    part = rq2.kappa_report(human_frame(s, asg).head(10), llm_frame(s), 75)
+    assert part["complete"] is False and part["passed"] is None
+    dis = rq2.disagreements(human_frame(s, asg), llm)
+    assert len(dis) == 37 and (dis["adjudicator"] != dis["validator"]).all()
+
+
+def test_final_precedence():
+    s = sample_frame(n=12, n_cal=6)
+    asg = rq2.assign_validation(s)
+    llm = llm_frame(s, low_every=100)
+    llm["confidence"] = "high"
+    val = human_frame(s, asg, wrong={1, 2})  # numbers 1,2 disagree with the LLM
+    adj = pd.DataFrame(
+        {
+            "repo": s["repo"][:2],
+            "number": [1, 2],
+            "final_primary": ["project_policy", ""],
+            "final_secondary": "",
+        }
+    )
+    rest = [int(n) for n in asg[asg["role"] == "llm_only"]["number"]]
+    rva = pd.DataFrame(
+        {
+            "repo": [f"o/r{(n - 1) % 7}" for n in rest[:3]],
+            "number": rest[:3],
+            "reason": ["low_confidence", "spot_check", "spot_check"],
+            "reviewer": "A",
+        }
+    )
+    rev = pd.DataFrame(
+        {
+            "repo": rva["repo"][:2],
+            "number": rest[:2],
+            "review_decision": ["override", "agree"],
+            "primary_code": ["no_evidence", ""],
+            "secondary_code": "",
+            "new_code": "",
+        }
+    )
+    f = rq2.resolve_final(s, asg, llm, rva, val, rev, adj).set_index("number")
+    assert f.loc[1, "source"] == "adjudicated" and f.loc[1, "primary"] == "project_policy"
+    assert f.loc[2, "source"] == "pending_adjudication"
+    assert f.loc[3, "source"] == "validation_agreed" and f.loc[3, "primary"] == "domain_knowledge"
+    assert f.loc[rest[0], "source"] == "review_override" and f.loc[rest[0], "primary"] == "no_evidence"
+    assert f.loc[rest[1], "source"] == "review_agree" and f.loc[rest[1], "primary"] == "domain_knowledge"
+    assert f.loc[rest[2], "source"] == "pending_review"
+    assert f.loc[rest[3], "source"] == "llm_accepted"
+    none = rq2.resolve_final(s, asg, llm, None, val, None, None)
+    assert set(none[none["number"].isin(rest)]["source"]) == {"pending_review_assignment"}
+    sc = rq2.spot_check_stats(f.reset_index())
+    assert sc["n_assigned"] == 2 and sc["n_reviewed"] == 1 and sc["n_agree"] == 1
+
+
+def test_llm_check_rejects_bad_files():
+    s = sample_frame(n=10, n_cal=2)
+    good = llm_frame(s)
+    good["prompt_sha256"] = "h"
+    assert rq2.llm_errors(good, s, "h") == []
+    assert any("missing" in e for e in rq2.llm_errors(good.iloc[1:], s, "h"))
+    assert any("more than once" in e for e in rq2.llm_errors(pd.concat([good, good.iloc[:1]]), s, "h"))
+    bad = good.copy()
+    bad.loc[0, "primary_code"] = "made_up"
+    assert any("codebook" in e for e in rq2.llm_errors(bad, s, "h"))
+    bad = good.copy()
+    bad.loc[0, "secondary_code"] = "nope"
+    assert any("secondary" in e for e in rq2.llm_errors(bad, s, "h"))
+    bad = good.copy()
+    bad.loc[0, "confidence"] = "certain"
+    assert any("confidence" in e for e in rq2.llm_errors(bad, s, "h"))
+    assert any("prompt_sha256" in e for e in rq2.llm_errors(good, s, "other"))
+    assert any("columns" in e for e in rq2.llm_errors(good.drop(columns=["rationale"]), s, "h"))
+
+
+def test_packet_has_evidence_only_and_respects_truncation(dirs):
+    pr = graphql_pr()
+    ev = rq2.normalise_evidence(pr, "o/r", 7, "graphql")
+    ev["body"] = "x" * 5000
+    row = rq2.summarise(ev, [])
+    meta = {
+        "repo": "o/r",
+        "number": 7,
+        "pr_url": "https://github.com/o/r/pull/7",
+        "agent": "copilot",
+        "outcome": "rejected",
+        "revised_basis": "",
+    }
+    md = rq2.render_packet(row, meta)
+    assert md == rq2.render_packet(row, meta)  # deterministic
+    assert (
+        "https://github.com/o/r/pull/7" in md
+        and "Outcome: rejected" in md
+        and "truncated deterministically" in md
+    )
+    assert "[truncated]" in md and md.count("x") <= rq2.DESCRIPTION_MAX
+    for forbidden in (
+        "primary_code",
+        "secondary_code",
+        "confidence",
+        "rationale",
+        "PRIMARY CODE",
+        "review_decision",
+    ):
+        assert forbidden not in md
+
+
+def test_packets_only_for_existing_evidence_and_resumable(dirs):
+    pop, _ = rq2.build_population(synthetic_prs())
+    s, _ = rq2.draw_sample(pop)
+    s.to_csv(rq2.D / "rq2_sample.csv", index=False)
+    (dirs / "api" / "o__r.jsonl").write_text(
+        "".join(json.dumps({"number": n, "pr": graphql_pr()}) + "\n" for n in s["number"].head(5))
+    )
+    rq2.cmd_evidence(fetch=False, limit=5)
+    st = rq2.cmd_packets()
+    assert st["written"] == 5 and st["missing_evidence"] == len(s) - 5
+    assert len(list((rq2.D / "packets").glob("*.md"))) == 5
+    st2 = rq2.cmd_packets()
+    assert st2["written"] == 0 and st2["kept"] == 5
+
+
+def test_sheets_validation_blind_and_review_shows_llm(dirs):
+    pop, counts = rq2.build_population(synthetic_prs(n_rejected=60, n_revised=30))
     s, info = rq2.draw_sample(pop)
     s.to_csv(rq2.D / "rq2_sample.csv", index=False)
     (rq2.D / "rq2_sampling.json").write_text(json.dumps({"counts": counts, **info}))
@@ -220,72 +414,82 @@ def test_sheets_kappa_report_end_to_end(dirs):
         "".join(json.dumps({"number": n, "pr": graphql_pr()}) + "\n" for n in s["number"])
     )
     rq2.cmd_evidence(fetch=False)
-    rq2.cmd_sheets()
+    rq2.cmd_assign()
+    asg = pd.read_csv(rq2.D / "rq2_assignment.csv")
+    assert rq2.cmd_assign() is None and asg.equals(pd.read_csv(rq2.D / "rq2_assignment.csv"))
+    rq2.cmd_sheets("validation")
     xa = rq2.CODING_DIR / "coding_A.xlsx"
     assert xa.exists() and rq2.export_sheet("A") is None  # never overwritten
+    ws = load_workbook(xa)["Coding"]
+    head = [c.value for c in ws[1]]
+    assert not any("LLM" in h for h in head) and ws.max_row - 1 == (asg["validator"] == "A").sum()
+    # humans code blind: A codes its rows
     wb = load_workbook(xa)
-    assert wb["Coding"].data_validations.dataValidation  # drop-downs present
-    assert [c.value for c in wb["Codes"]["A"][1:3]] == ["toolchain_environment", "multi_step_planning"]
-    # coders fill the xlsx like a human would
-    cal = s[s["calibration"]]["pr_url"].tolist()
-    verdicts = {"A": {}, "B": {}}
-    for k, url in enumerate(cal):
-        verdicts["A"][url] = "toolchain_environment" if k % 2 else "domain_knowledge"
-        verdicts["B"][url] = "toolchain_environment" if k % 3 else "domain_knowledge"
-    rest = s[~s["calibration"]]
-    for r in rest.itertuples():
-        verdicts[r.assigned_to][r.pr_url] = (
-            "abandoned_no_review" if r.outcome == "rejected" else "unwanted_reviewer_misalignment"
-        )
-    for coder in "AB":
-        wb = load_workbook(rq2.CODING_DIR / f"coding_{coder}.xlsx")
-        ws = wb["Coding"]
-        head = [c.value for c in ws[1]]
-        for row in ws.iter_rows(min_row=2):
-            url = row[head.index("PR (click to open)")].value
-            if url in verdicts[coder]:
-                row[head.index("PRIMARY CODE")].value = verdicts[coder][url]
-        wb.save(rq2.CODING_DIR / f"coding_{coder}.xlsx")
-    rq2.cmd_sheets()
+    for row in wb["Coding"].iter_rows(min_row=2):
+        row[head.index("PRIMARY CODE")].value = "domain_knowledge"
+    wb.save(xa)
+    rq2.cmd_sheets("validation")
     a = pd.read_csv(rq2.CODING_DIR / "coding_A.csv", dtype=str).fillna("")
-    assert (a["primary_code"] != "").sum() == len(a)
+    assert (a["primary_code"] == "domain_knowledge").all()
+    # LLM file (valid) -> review phase
+    llm = llm_frame(s)
+    llm["prompt_sha256"] = rq2.prompt_sha256()
+    llm.to_csv(rq2.CODING_DIR / "coding_LLM.csv", index=False)
+    rq2.cmd_llm_check()
+    rq2.cmd_sheets("review")
+    rv = pd.read_csv(rq2.D / "rq2_review_assignment.csv")
+    assert set(rv["reviewer"]) <= {"A", "B", "C"} and len(rv) > 0
+    xr = rq2.CODING_DIR / "review_A.xlsx"
+    ws = load_workbook(xr)["Coding"]
+    head = [c.value for c in ws[1]]
+    assert "LLM rationale" in head and "REVIEW DECISION (agree / override)" in head
+    wb = load_workbook(xr)
+    first = list(wb["Coding"].iter_rows(min_row=2))[0]
+    first[head.index("REVIEW DECISION (agree / override)")].value = "agree"
+    first[head.index("PRIMARY CODE")].value = "no_evidence"  # inconsistent: agree with a code
+    wb.save(xr)
+    with pytest.raises(SystemExit):
+        rq2.import_sheet("A", "review")
+    first[head.index("PRIMARY CODE")].value = None
+    wb.save(xr)
+    assert rq2.import_sheet("A", "review")["coded"] == 1
     rq2.cmd_kappa()
     kap = json.loads((rq2.D / "rq2_kappa.json").read_text())
-    assert kap["n_pairs"] == len(cal) and kap["overall"] is not None
-    dis = pd.read_csv(rq2.D / "rq2_disagreements.csv")
-    assert len(dis) == kap["disagreements"] and (rq2.D / "rq2_adjudication.csv").exists() == (len(dis) > 0)
-    # third coder adjudicates every disagreement
-    if len(dis):
-        adj = pd.read_csv(rq2.D / "rq2_adjudication.csv", dtype=str).fillna("")
-        adj["final_primary"] = "domain_knowledge"
-        adj.to_csv(rq2.D / "rq2_adjudication.csv", index=False)
+    assert (
+        kap["n_validation"] == len(s[s["calibration"]]) and kap["n_pairs"] == (asg["validator"] == "A").sum()
+    )
     rq2.cmd_report()
     summ = json.loads((rq2.R / "rq2_summary.json").read_text())
-    assert summ["coding"]["complete"] and summ["coding"]["coded_n"] == len(s)
-    tot = summ["table_totals"]
-    assert tot["total"] == len(s) and tot["rejected"] + tot["revised"] == len(s)
-    assert sum(summ["category_counts"].values()) == len(s)
-    assert summ["evidence"]["with_ci_log"] == 0
-    tex = (rq2.R / "table_rq2.tex").read_text()
-    assert "DevOps-Gym Technical Failures" in tex and "Abandoned" in tex
-    assert "Coded PRs: 28 of 28" in (rq2.R / "rq2_report.md").read_text()
+    assert summ["coding"]["sample_n"] == len(s) and not summ["coding"]["complete"]
+    assert "NOT AVAILABLE" in (rq2.R / "rq2_report.md").read_text()
 
 
-def test_invalid_code_rejected_on_import(dirs):
-    pop, counts = rq2.build_population(synthetic_prs())
-    s, _ = rq2.draw_sample(pop)
+def test_report_stops_when_kappa_below_threshold(dirs):
+    s = sample_frame(n=20, n_cal=6)
     s.to_csv(rq2.D / "rq2_sample.csv", index=False)
-    pd.DataFrame({"repo": ["o/r"] * len(s), "number": s["number"], "evidence_origin": "raw_collection", "evidence_any": False,
-                  "src_ci_log": False}).to_csv(rq2.D / "rq2_evidence_index.csv", index=False)  # fmt: skip
-    rq2.export_sheet("A")
-    xa = rq2.CODING_DIR / "coding_A.xlsx"
-    wb = load_workbook(xa)
-    ws = wb["Coding"]
-    head = [c.value for c in ws[1]]
-    ws.cell(row=2, column=head.index("PRIMARY CODE") + 1, value="made_up")
-    wb.save(xa)
-    with pytest.raises(SystemExit):
-        rq2.import_sheet("A")
+    (rq2.D / "rq2_sampling.json").write_text(json.dumps({"counts": {}}))
+    rq2.assign_validation(s).to_csv(rq2.D / "rq2_assignment.csv", index=False)
+    llm = llm_frame(s)
+    llm["prompt_sha256"] = rq2.prompt_sha256()
+    llm["primary_code"] = [
+        ["domain_knowledge", "toolchain_environment", "project_policy"][i % 3] for i in range(20)
+    ]
+    rq2.CODING_DIR.mkdir()
+    llm.to_csv(rq2.CODING_DIR / "coding_LLM.csv", index=False)
+    asg = rq2.assign_validation(s)
+    for c in "ABC":
+        v = asg[asg["validator"] == c].copy()
+        v["pr_url"], v["agent"], v["outcome"] = "u", "copilot", "rejected"
+        v["primary_code"], v["secondary_code"], v["build_error_type"], v["new_code"], v["note"] = (
+            "no_evidence",
+            "",
+            "",
+            "",
+            "",
+        )
+        v.to_csv(rq2.CODING_DIR / f"coding_{c}.csv", index=False)
+    with pytest.raises(SystemExit, match="falls back to full human coding"):
+        rq2.cmd_report()
 
 
 def test_report_without_coding_says_not_available(dirs):
