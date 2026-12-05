@@ -729,9 +729,10 @@ def _json_numbers(x, acc: list[float]) -> None:
     elif isinstance(x, bool) or x is None:
         return
     elif isinstance(x, int | float):
-        acc.append(float(x))
+        # report tokens are matched without their sign ("delta=-0.39" -> 0.39), so compare magnitudes
+        acc.append(abs(float(x)))
         if isinstance(x, float):
-            acc.append(100 * x)
+            acc.append(abs(100 * x))
     elif isinstance(x, str):
         acc.extend(float(t) for t in re.findall(r"\d+(?:\.\d+)?", x))
 

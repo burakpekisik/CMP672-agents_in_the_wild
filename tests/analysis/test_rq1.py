@@ -137,3 +137,10 @@ def test_unexplained_numbers_detects_invented_value():
     summary = {"a": 12.34, "n": 7}
     assert rq1.unexplained_numbers(summary, "rate 12.3% over 7 PRs, see `99`") == []
     assert rq1.unexplained_numbers(summary, "rate 12.9%") == ["12.9"]
+
+
+def test_unexplained_numbers_accepts_negative_summary_values():
+    """Report tokens lose their sign ("delta=-0.39" -> 0.39), so negative summary values must match."""
+    summary = {"cliffs_delta": -0.39374437085808006}
+    assert rq1.unexplained_numbers(summary, "delta=-0.39 (medium)") == []
+    assert rq1.unexplained_numbers(summary, "delta=-0.41") == ["0.41"]
