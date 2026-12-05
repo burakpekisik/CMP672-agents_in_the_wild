@@ -4,6 +4,7 @@ Usage: python -m agents_in_the_wild.analysis.rq2 <step> [flags]; steps (make ana
   sample      population + frozen stratified sample          -> data/analysis/rq2/rq2_population.csv.gz, rq2_sample.csv
   evidence    evidence per sampled PR (cache + index)        -> data/analysis/rq2/evidence/ (git-ignored), rq2_evidence_index.csv
   assign      validation split of the calibration rows       -> rq2_assignment.csv (repo, number, role, validator)
+  diffs       build/CI diffs of follow-up commits (REST)     -> data/analysis/rq2/commit_diffs/ (git-ignored)
   packets     one evidence packet per sampled PR (for LLM)   -> data/analysis/rq2/packets/<owner>__<name>__<number>.md
   llm-check   validate the LLM coder's codes                 -> coding/coding_LLM.csv (written by the LLM step, not here)
   sheets      --phase validation|review: export + import     -> coding/coding_<X>.csv|.xlsx, review_<X>.csv|.xlsx
@@ -40,6 +41,7 @@ import re
 import subprocess
 import zipfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -51,7 +53,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from agents_in_the_wild import config
 from agents_in_the_wild.analysis import rq1
-from agents_in_the_wild.common.gh import graphql
+from agents_in_the_wild.common.gh import GhError, RestClient, graphql
+from agents_in_the_wild.heuristics.build_ci import match_path
 
 CFG = config.ANALYSIS["rq2"]
 IN = config.MINING_PROCESSED / "api_prs.csv.gz"
@@ -532,7 +535,9 @@ def _clip(text: str, n: int | None = None) -> str:
     return text if len(text) <= n else text[: n - 12] + " [truncated]"
 
 
-def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) -> dict:
+def summarise(
+    ev: dict, logs: list[dict], rest_annotations: dict | None = None, diffs: dict | None = None
+) -> dict:
     """One flat row per PR: the columns the coder reads, plus the evidence-source flags."""
     reviews = [r for r in ev["reviews"] if r["body"].strip() or r["state"] == "CHANGES_REQUESTED"]
     human_reviews = [r for r in reviews if not r["bot"]]
@@ -552,6 +557,7 @@ def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) 
         ex = log_excerpt(lg["zip"])
         if ex:
             excerpts.append(f"== run {lg['run_id']} ({lg['workflow']}) @ {lg['head_sha'][:8]}\n{ex}")
+    buildci_text = render_buildci_diffs(ev, diffs)
     sources = {
         "pr_description": bool(ev["body"].strip()),
         "review_discussion": bool(human_reviews or human_threads or human_issue),
@@ -560,6 +566,7 @@ def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) 
         "failed_checks": bool(failed),
         "annotations": bool(anns),
         "ci_log": bool(excerpts),
+        "buildci_diff": bool(buildci_text),
     }
     review_txt = "\n".join(
         [f"[review {r['state']} by {r['author']}] {r['body'].strip()}" for r in human_reviews]
@@ -585,6 +592,7 @@ def summarise(ev: dict, logs: list[dict], rest_annotations: dict | None = None) 
                 f"{c['oid'][:8]} {c['author']}: {c['headline']} ({c['url']})" for c in ev["followup_commits"]
             )
         ),
+        "buildci_diffs": buildci_text,
         "failed_checks": _clip("; ".join(sorted(x for x in failed if x))),
         "annotations": _clip("\n".join(anns), ANNOTATIONS_MAX),
         "log_excerpt": _clip("\n".join(excerpts)),
@@ -627,7 +635,7 @@ def cmd_evidence(
             for c in ev["failed_checks_first"] + ev["failed_checks_last"]:
                 if c.get("run_id") and c["run_id"] not in extra:
                     extra[c["run_id"]] = fetch_rest_annotations(c["run_id"], rec.repo)
-        row = summarise(ev, match_logs(ev, ok_runs), extra)
+        row = summarise(ev, match_logs(ev, ok_runs), extra, load_diffs(ev))
         rows.append(row)
     out = pd.DataFrame(rows)
     out.to_csv(D / "rq2_evidence_index.csv", index=False)
@@ -636,11 +644,169 @@ def cmd_evidence(
     )
 
 
+# --- build/CI diffs of follow-up commits (decision 6, 2026-12-05) ----------------------------------------------
+COMMIT_FILES_PAGE = 300  # GitHub returns at most this many files per commit; more are cut off (not paginated)
+
+
+def diffs_dir(repo: str) -> Path:
+    return D / "commit_diffs" / repo.replace("/", "__")
+
+
+def filter_commit_files(payload: dict) -> dict:
+    """Commit record of the diff cache from a REST `commits/{sha}` answer: only files matching the build/CI patterns."""
+    files = payload.get("files") or []
+    kept = [
+        {
+            "filename": f["filename"],
+            "status": f.get("status"),
+            "additions": f.get("additions", 0),
+            "deletions": f.get("deletions", 0),
+            **({"patch": f["patch"]} if f.get("patch") is not None else {}),
+        }
+        for f in files
+        if match_path(f.get("filename") or "")
+    ]
+    return {
+        "sha": payload.get("sha"),
+        "status": "ok",
+        "files": kept,
+        "n_files_total": len(files),
+        "n_buildci_files": len(kept),
+        "files_truncated": len(files) >= COMMIT_FILES_PAGE,
+    }
+
+
+def fetch_commit_diff(client: RestClient, repo: str, sha: str) -> dict | None:
+    """Fetch one commit; None when the call failed in a way worth retrying on the next run."""
+    code, body = client.request([f"repos/{repo}/commits/{sha}"])
+    if code == 200:
+        try:
+            rec = filter_commit_files(json.loads(body))
+        except (json.JSONDecodeError, TypeError, KeyError):
+            return None
+        rec["sha"] = sha
+        return rec
+    return {"sha": sha, "status": str(code), "files": [], "n_files_total": 0, "n_buildci_files": 0}
+
+
+def followup_pairs() -> list[tuple[str, str]]:
+    """Unique (repo, sha) of every follow-up commit in the evidence cache, sorted."""
+    pairs = set()
+    for f in sorted((D / "evidence").glob("*.json")):
+        try:
+            ev = json.loads(f.read_text("utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        pairs.update((ev["repo"], c["oid"]) for c in ev.get("followup_commits", []))
+    return sorted(pairs)
+
+
+def load_diffs(ev: dict) -> dict:
+    """Cached diff records of the follow-up commits of one evidence record, by sha."""
+    out = {}
+    for c in ev.get("followup_commits", []):
+        f = diffs_dir(ev["repo"]) / f"{c['oid']}.json"
+        if f.exists():
+            try:
+                out[c["oid"]] = json.loads(f.read_text("utf-8"))
+            except (json.JSONDecodeError, OSError):
+                pass
+    return out
+
+
+def render_buildci_diffs(ev: dict, diffs: dict | None) -> str:
+    """Section text: per follow-up commit with build/CI files its headline, then each file with its patch. Commits whose
+    diff is unavailable say so; commits without build/CI files appear only in the follow-up commit list."""
+    if diffs is None:
+        return ""
+    blocks = []
+    for c in ev.get("followup_commits", []):
+        rec = diffs.get(c["oid"])
+        head = f"{c['oid'][:8]} {c['headline']}"
+        if rec is None:
+            blocks.append(f"{head}\n  (build/CI diff not collected)")
+        elif rec["status"] != "ok":
+            blocks.append(f"{head}\n  (build/CI diff unavailable: HTTP {rec['status']})")
+        elif rec["n_buildci_files"]:
+            lines = [head]
+            for f in rec["files"]:
+                lines.append(f"  {f['filename']} (+{f['additions']}/-{f['deletions']})")
+                if f.get("patch") is None:
+                    lines.append("    (no patch available: binary or too large)")
+                else:
+                    lines += [
+                        "    " + ln for ln in _clip(f["patch"], CFG["diff_patch_max_chars"]).split("\n")
+                    ]
+            if rec.get("files_truncated"):
+                lines.append(
+                    f"  (GitHub lists at most {COMMIT_FILES_PAGE} files per commit; some files may be missing)"
+                )
+            blocks.append("\n".join(lines))
+    return _clip("\n".join(blocks), CFG["diff_section_max_chars"]) if blocks else ""
+
+
+def diff_stats(pairs: list[tuple[str, str]]) -> dict:
+    st = Counter()
+    prs = set()
+    for repo, sha in pairs:
+        f = diffs_dir(repo) / f"{sha}.json"
+        if not f.exists():
+            st["missing"] += 1
+            continue
+        rec = json.loads(f.read_text("utf-8"))
+        st[rec["status"]] += 1
+        st["commits_with_buildci_file"] += bool(rec["n_buildci_files"])
+        st["files_truncated"] += bool(rec.get("files_truncated"))
+    for f in sorted((D / "evidence").glob("*.json")):
+        ev = json.loads(f.read_text("utf-8"))
+        if any(r["n_buildci_files"] for r in load_diffs(ev).values()):
+            prs.add((ev["repo"], ev["number"]))
+    return {"commits": len(pairs), **dict(st), "prs_with_buildci_diff": len(prs)}
+
+
+def cmd_diffs(client: RestClient | None = None, workers: int = 4, limit: int | None = None) -> dict:
+    pairs = followup_pairs()
+    if limit:
+        pairs = pairs[:limit]
+    todo = [(r, s) for r, s in pairs if not (diffs_dir(r) / f"{s}.json").exists()]
+    print(f"{len(pairs)} follow-up commits, {len(pairs) - len(todo)} cached, {len(todo)} to fetch")
+    if todo:
+        client = client or RestClient()
+    done = Counter()
+
+    def one(pair: tuple[str, str]) -> None:
+        repo, sha = pair
+        try:
+            rec = fetch_commit_diff(client, repo, sha)
+        except GhError as exc:
+            print(f"{repo}@{sha[:8]}: {str(exc)[:120]}")
+            rec = None
+        if rec is None:
+            done["error"] += 1
+        else:
+            d = diffs_dir(repo)
+            d.mkdir(parents=True, exist_ok=True)
+            tmp = d / f"{sha}.json.tmp"
+            tmp.write_text(json.dumps(rec, indent=1), "utf-8")
+            tmp.replace(d / f"{sha}.json")
+            done[rec["status"]] += 1
+        n = sum(done.values())
+        if n % 100 == 0:
+            print(f"{n}/{len(todo)} fetched {dict(done)}", flush=True)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(one, todo))
+    stats = diff_stats(pairs)
+    print(json.dumps({"fetched_now": dict(done), **stats}))
+    return stats
+
+
 # --- shared evidence rendering (coder sheets and LLM packets) -------------------------------------------------
 EVIDENCE_FIELDS = (  # key of the summarise() row -> (label, sheet column width)
     ("title", "PR title", 40),
     ("n_changes_requested", "CHANGES_REQUESTED reviews", 11),
     ("followup_commits", "Follow-up commits", 50),
+    ("buildci_diffs", "Build/CI changes in follow-up commits", 80),
     ("review_text", "Review / thread / comment text", 80),
     ("failed_checks", "Failed checks", 30),
     ("annotations", "Check annotations", 50),
@@ -650,7 +816,7 @@ EVIDENCE_FIELDS = (  # key of the summarise() row -> (label, sheet column width)
 )
 # Packet section order: strongest evidence first (the order of the coding guide).
 PACKET_ORDER = (
-    "review_text", "followup_commits", "failed_checks", "annotations", "log_excerpt", "description_excerpt",
+    "review_text", "followup_commits", "buildci_diffs", "failed_checks", "annotations", "log_excerpt", "description_excerpt",
 )  # fmt: skip
 
 
@@ -683,7 +849,8 @@ def packet_limits_text() -> str:
         f"PR description {DESCRIPTION_MAX}, check annotations {ANNOTATIONS_MAX}, each other section {CFG['cell_max_chars']}. "
         f"The CI-log excerpt keeps at most {CFG['log_max_lines']} lines per PR from at most {CFG['log_max_runs']} archived "
         f"failed runs ({CFG['log_context_lines']} lines of context around error lines, lines cut at "
-        f"{CFG['log_max_line_chars']} characters). Comments and reviews written by bots are not included."
+        f"{CFG['log_max_line_chars']} characters). Build/CI changes of follow-up commits keep at most "
+        f"{CFG['diff_patch_max_chars']} characters of patch per file and {CFG['diff_section_max_chars']} per PR. Comments and reviews written by bots are not included."
     )
 
 
@@ -737,7 +904,8 @@ def cmd_packets(force: bool = False, limit: int | None = None) -> dict:
             stat["unreadable"] += 1
             continue
         meta = {k: getattr(rec, k) for k in ("repo", "number", "pr_url", "agent", "outcome", "revised_basis")}
-        target.write_text(render_packet(summarise(ev, match_logs(ev, ok_runs)), meta), "utf-8")
+        row = summarise(ev, match_logs(ev, ok_runs), None, load_diffs(ev))
+        target.write_text(render_packet(row, meta), "utf-8")
         stat["written"] += 1
     sizes = sorted(len(p.read_text("utf-8")) for p in out.glob("*.md"))
     if sizes:
@@ -1756,6 +1924,7 @@ def main() -> None:
             "sample",
             "evidence",
             "assign",
+            "diffs",
             "packets",
             "llm-collect",
             "llm-check",
@@ -1773,7 +1942,7 @@ def main() -> None:
     ap.add_argument(
         "--offline", action="store_true", help="evidence: use only the collection records (no API)"
     )
-    ap.add_argument("--limit", type=int, help="evidence: first N sampled PRs only (testing)")
+    ap.add_argument("--limit", type=int, help="evidence/diffs: first N sampled PRs or commits only (testing)")
     ap.add_argument("--refresh", action="store_true", help="evidence: refetch cached PRs")
     ap.add_argument(
         "--rest-annotations",
@@ -1787,6 +1956,8 @@ def main() -> None:
         cmd_evidence(
             fetch=not a.offline, limit=a.limit, rest_annotations=a.rest_annotations, refresh=a.refresh
         )
+    elif a.step == "diffs":
+        cmd_diffs(limit=a.limit)
     elif a.step == "assign":
         cmd_assign(a.force)
     elif a.step == "packets":

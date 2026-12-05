@@ -75,12 +75,15 @@ mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.
 analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, report and Table V
 	$(PY) -m agents_in_the_wild.analysis.rq1
 
-.PHONY: analysis-rq2-sample analysis-rq2-evidence analysis-rq2-assign analysis-rq2-packets analysis-rq2-llm-collect analysis-rq2-llm-check analysis-rq2-sheets-validation analysis-rq2-sheets-review analysis-rq2-kappa analysis-rq2-report
+.PHONY: analysis-rq2-sample analysis-rq2-evidence analysis-rq2-diffs analysis-rq2-assign analysis-rq2-packets analysis-rq2-llm-collect analysis-rq2-llm-check analysis-rq2-sheets-validation analysis-rq2-sheets-review analysis-rq2-kappa analysis-rq2-report
 analysis-rq2-sample:  ## F6: RQ2 population and frozen stratified sample (never overwrites; --force to redraw)
 	$(PY) -m agents_in_the_wild.analysis.rq2 sample
 
 analysis-rq2-evidence:  ## F6: RQ2 evidence per sampled PR (GraphQL cache + archived CI logs; resumable)
 	$(PY) -m agents_in_the_wild.analysis.rq2 evidence
+
+analysis-rq2-diffs:  ## F6: build/CI diffs of the follow-up commits of the sampled PRs (REST, resumable)
+	$(PY) -m agents_in_the_wild.analysis.rq2 diffs
 
 analysis-rq2-assign:  ## F6: seeded disjoint split of the validation rows among coders A/B/C (never overwrites)
 	$(PY) -m agents_in_the_wild.analysis.rq2 assign

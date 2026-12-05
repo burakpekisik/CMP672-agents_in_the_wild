@@ -521,3 +521,120 @@ def test_collect_llm_adds_provenance_and_rejects_bad_keys(tmp_path):
     bad.write_text("{not json\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="not JSON"):
         rq2.collect_llm([bad], "m", "h")
+
+
+# --- build/CI diffs of follow-up commits (decision 6) ------------------------------------------------------------
+def commit_payload(n_other=2):
+    return {
+        "sha": "c2",
+        "files": [
+            {"filename": "pom.xml", "status": "modified", "additions": 3, "deletions": 1, "patch": "@@ -1 +1 @@\n-a\n+b"},
+            {"filename": "src/Main.java", "status": "modified", "additions": 9, "deletions": 0, "patch": "x"},
+            {"filename": "go.sum", "status": "modified", "additions": 1, "deletions": 1, "patch": "y"},
+            {"filename": ".github/workflows/ci.yml", "status": "added", "additions": 5, "deletions": 0},
+        ],
+    }  # fmt: skip
+
+
+def test_commit_filter_keeps_only_buildci_files():
+    rec = rq2.filter_commit_files(commit_payload())
+    assert [f["filename"] for f in rec["files"]] == [
+        "pom.xml",
+        ".github/workflows/ci.yml",
+    ]  # go.sum never qualifies
+    assert rec["n_files_total"] == 4 and rec["n_buildci_files"] == 2 and rec["status"] == "ok"
+    assert "patch" in rec["files"][0] and "patch" not in rec["files"][1]  # binary/large: no patch
+    assert rec["files_truncated"] is False
+    many = {"sha": "s", "files": [{"filename": f"f{i}.txt"} for i in range(300)]}
+    assert rq2.filter_commit_files(many)["files_truncated"] is True
+
+
+def test_cmd_diffs_caches_and_records_status(dirs):
+    ev = rq2.normalise_evidence(graphql_pr(), "o/r", 7, "graphql")
+    (rq2.D / "evidence").mkdir()
+    (rq2.D / "evidence" / "o__r__7.json").write_text(json.dumps(ev))
+
+    class Fake:
+        calls = []
+
+        def request(self, args):
+            self.calls.append(args)
+            return 200, json.dumps(commit_payload())
+
+    st = rq2.cmd_diffs(client=Fake())
+    assert st["ok"] == 1 and st["commits_with_buildci_file"] == 1 and st["prs_with_buildci_diff"] == 1
+    assert Fake.calls == [["repos/o/r/commits/c2"]]
+    rq2.cmd_diffs(client=Fake())  # resumable: cached commits are not fetched again
+    assert len(Fake.calls) == 1
+    assert (rq2.diffs_dir("o/r") / "c2.json").exists()
+
+
+def test_cmd_diffs_records_404_without_retry(dirs):
+    ev = rq2.normalise_evidence(graphql_pr(), "o/r", 7, "graphql")
+    (rq2.D / "evidence").mkdir()
+    (rq2.D / "evidence" / "o__r__7.json").write_text(json.dumps(ev))
+
+    class Fake:
+        n = 0
+
+        def request(self, args):
+            Fake.n += 1
+            return 404, "Not Found"
+
+    st = rq2.cmd_diffs(client=Fake())
+    assert st["404"] == 1 and Fake.n == 1 and st["prs_with_buildci_diff"] == 0
+
+
+def test_diff_rendering_limits_determinism_and_presence(dirs):
+    ev = rq2.normalise_evidence(graphql_pr(), "o/r", 7, "graphql")
+    big = rq2.filter_commit_files(
+        {"sha": "c2", "files": [{"filename": f"m{i}/pom.xml", "additions": 1, "deletions": 0, "patch": "p" * 5000} for i in range(10)]}
+    )  # fmt: skip
+    text = rq2.render_buildci_diffs(ev, {"c2": big})
+    assert text == rq2.render_buildci_diffs(ev, {"c2": big})
+    assert text.startswith("c2 fix pom") and "m0/pom.xml (+1/-0)" in text
+    assert len(text) <= rq2.CFG["diff_section_max_chars"] and text.endswith("[truncated]")
+    one = rq2.render_buildci_diffs(ev, {"c2": rq2.filter_commit_files({"sha": "c2", "files": big_one()})})
+    assert one.count("p") <= rq2.CFG["diff_patch_max_chars"] + 20 and "[truncated]" in one
+    # unavailable / not collected / no build/CI file
+    assert "unavailable: HTTP 404" in rq2.render_buildci_diffs(
+        ev, {"c2": {"status": "404", "n_buildci_files": 0}}
+    )
+    assert "not collected" in rq2.render_buildci_diffs(ev, {})
+    none = rq2.filter_commit_files({"sha": "c2", "files": [{"filename": "a.java"}]})
+    assert rq2.render_buildci_diffs(ev, {"c2": none}) == ""
+    assert rq2.render_buildci_diffs(ev, None) == ""
+
+
+def big_one():
+    return [{"filename": "pom.xml", "additions": 1, "deletions": 1, "patch": "p" * 5000}]
+
+
+def test_packet_section_and_flag(dirs):
+    ev = rq2.normalise_evidence(graphql_pr(), "o/r", 7, "graphql")
+    meta = {
+        "repo": "o/r",
+        "number": 7,
+        "pr_url": "u",
+        "agent": "copilot",
+        "outcome": "revised",
+        "revised_basis": "",
+    }
+    with_diff = rq2.summarise(ev, [], None, {"c2": rq2.filter_commit_files(commit_payload())})
+    md = rq2.render_packet(with_diff, meta)
+    assert (
+        "## Build/CI changes in follow-up commits" in md and "pom.xml (+3/-1)" in md and "buildci_diff" in md
+    )
+    assert f"{rq2.CFG['diff_patch_max_chars']} characters of patch per file" in md
+    plain = rq2.render_packet(
+        rq2.summarise(ev, [], None, {"c2": rq2.filter_commit_files({"sha": "c2", "files": []})}), meta
+    )
+    assert "buildci_diff" not in plain.split("## ", 2)[1] and "Evidence available" in plain
+
+
+def test_prompt_restricts_abandoned_to_rejected_prs():
+    text = rq2.prompt_path().read_text("utf-8")
+    assert "rejected** PR without any human interaction" in text and "never used for a revised" in text
+    assert "revised PR whose reason" in text and "toolchain_environment" in text
+    guide = (rq2.prompt_path().parent / "RQ2_CODING_GUIDE.md").read_text("utf-8")
+    assert "only for **rejected** PRs" in guide
