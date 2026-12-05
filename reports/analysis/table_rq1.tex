@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Comparison of Agent (APR) and Human (HPR) Build/CI PRs (RQ1)}
+\label{tab:rq1}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}p{4.2cm}ccc@{}}
+\toprule
+\textbf{Metric} & \textbf{APR} & \textbf{HPR} & \textbf{$p_{\text{Holm}}$ / Effect} \\
+ & \textbf{($n_A=22606$)} & \textbf{($n_H=44306$)} & \textbf{(OR or $\delta$)} \\
+\midrule
+First-commit CI pass rate (\%) & 63.8\% & 62.5\% & 0.028 / OR=1.05 \\
+Last-commit CI pass rate (\%) & 79.3\% & 77.3\% & $<$0.001 / OR=1.12 \\
+Failed checks at last commit (med.) & 0.0 & 0.0 & $<$0.001 / $\delta$=-0.02 \\
+\midrule
+Overall merge rate (\%) & 90.2\% & 87.7\% & $<$0.001 / OR=1.28 \\
+\midrule
+Follow-up commits (med.; ag./hum.) & 2.0 (1.0/0.0) & 1.0 & $<$0.001 / $\delta$=0.20 \\
+Lines changed in review (med.) & 69.0 & 2.0 & $<$0.001 / $\delta$=0.24 \\
+Build/CI edited in review (\%) & 48.7\% & 24.5\% & $<$0.001 / OR=2.93 \\
+Review comments per PR (med.) & 1.0 & 0.0 & $<$0.001 / $\delta$=0.10 \\
+Time to merge in hours (med.) & 4.1 & 23.0 & $<$0.001 / $\delta$=-0.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
