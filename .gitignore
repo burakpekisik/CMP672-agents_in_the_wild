@@ -26,3 +26,6 @@ data/mining/raw/logs/
 
 # RQ2 evidence cache (fetched through the API; regenerable)
 data/analysis/rq2/evidence/
+
+# RQ2 evidence packets for the LLM coder (regenerable from the evidence cache)
+data/analysis/rq2/packets/
