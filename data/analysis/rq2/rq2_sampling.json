@@ -1,0 +1,165 @@
+{
+  "counts": {
+    "apr_analysis_set": 22606,
+    "rejected": 2224,
+    "revised": 10657,
+    "merged_clean": 9725,
+    "revised_by_changes_requested": 747,
+    "revised_by_buildci_followup": 9197,
+    "revised_by_both": 713,
+    "buildci_review_edit_unknown": 219
+  },
+  "population_n": 12881,
+  "cochran_n0": 384.1599999999999,
+  "sample_n": 374,
+  "take_all": false,
+  "strata": {
+    "amp": {
+      "population": 20,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 6,
+        "revised": 14
+      },
+      "outcome_sample": null
+    },
+    "claude_code": {
+      "population": 4679,
+      "sample": 135,
+      "by_outcome": true,
+      "outcome_population": {
+        "rejected": 1097,
+        "revised": 3582
+      },
+      "outcome_sample": {
+        "rejected": 32,
+        "revised": 103
+      }
+    },
+    "codex": {
+      "population": 375,
+      "sample": 10,
+      "by_outcome": true,
+      "outcome_population": {
+        "rejected": 88,
+        "revised": 287
+      },
+      "outcome_sample": {
+        "rejected": 2,
+        "revised": 8
+      }
+    },
+    "copilot": {
+      "population": 6682,
+      "sample": 193,
+      "by_outcome": true,
+      "outcome_population": {
+        "rejected": 754,
+        "revised": 5928
+      },
+      "outcome_sample": {
+        "rejected": 22,
+        "revised": 171
+      }
+    },
+    "crush": {
+      "population": 5,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 4,
+        "revised": 1
+      },
+      "outcome_sample": null
+    },
+    "cursor": {
+      "population": 329,
+      "sample": 8,
+      "by_outcome": true,
+      "outcome_population": {
+        "rejected": 113,
+        "revised": 216
+      },
+      "outcome_sample": {
+        "rejected": 3,
+        "revised": 5
+      }
+    },
+    "devin": {
+      "population": 10,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 4,
+        "revised": 6
+      },
+      "outcome_sample": null
+    },
+    "generic": {
+      "population": 2,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "revised": 2
+      },
+      "outcome_sample": null
+    },
+    "jules": {
+      "population": 24,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 17,
+        "revised": 7
+      },
+      "outcome_sample": null
+    },
+    "multiple": {
+      "population": 732,
+      "sample": 20,
+      "by_outcome": true,
+      "outcome_population": {
+        "rejected": 134,
+        "revised": 598
+      },
+      "outcome_sample": {
+        "rejected": 4,
+        "revised": 16
+      }
+    },
+    "opencode": {
+      "population": 3,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "revised": 3
+      },
+      "outcome_sample": null
+    },
+    "openhands": {
+      "population": 1,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 1
+      },
+      "outcome_sample": null
+    },
+    "paperclip": {
+      "population": 19,
+      "sample": 1,
+      "by_outcome": false,
+      "outcome_population": {
+        "rejected": 6,
+        "revised": 13
+      },
+      "outcome_sample": null
+    }
+  },
+  "calibration_n": 75,
+  "sample_by_outcome": {
+    "rejected": 65,
+    "revised": 309
+  }
+}
