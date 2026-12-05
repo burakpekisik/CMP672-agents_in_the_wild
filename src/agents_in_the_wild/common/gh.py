@@ -65,10 +65,18 @@ class RestClient:
         self.reset = 0.0
         self.refresh()
 
-    def refresh(self) -> None:
-        proc = subprocess.run(["gh", "api", "rate_limit"], capture_output=True, text=True, timeout=60)
-        core = json.loads(proc.stdout)["resources"]["core"]
-        self.remaining, self.reset = core["remaining"], float(core["reset"])
+    def refresh(self, retries: int = 10) -> None:
+        """Read the core budget; transient gh/network failures (empty or non-JSON output) are retried."""
+        for attempt in range(1, retries + 1):
+            try:
+                proc = subprocess.run(["gh", "api", "rate_limit"], capture_output=True, text=True, timeout=60)
+                core = json.loads(proc.stdout)["resources"]["core"]
+                self.remaining, self.reset = core["remaining"], float(core["reset"])
+                return
+            except (subprocess.TimeoutExpired, json.JSONDecodeError, KeyError, TypeError) as exc:
+                self.log(f"rate_limit read failed (attempt {attempt}/{retries}): {type(exc).__name__}")
+                time.sleep(min(300, 15 * attempt))
+        raise GhError("could not read the rate limit")
 
     def _budget(self) -> None:
         with self._lock:
