@@ -405,7 +405,10 @@ def test_packets_only_for_existing_evidence_and_resumable(dirs):
     assert st2["written"] == 0 and st2["kept"] == 5
 
 
-def test_sheets_validation_blind_and_review_shows_llm(dirs):
+def test_sheets_validation_blind_and_review_shows_llm(dirs, monkeypatch):
+    view = rq2.evidence_view
+    # archived CI-log excerpts start with "== run ..."; they must be stored as text, not as Excel formulas
+    monkeypatch.setattr(rq2, "evidence_view", lambda row: view(row) | {"log_excerpt": "== run 1 (CI) @ abc"})
     pop, counts = rq2.build_population(synthetic_prs(n_rejected=60, n_revised=30))
     s, info = rq2.draw_sample(pop)
     s.to_csv(rq2.D / "rq2_sample.csv", index=False)
@@ -423,6 +426,9 @@ def test_sheets_validation_blind_and_review_shows_llm(dirs):
     ws = load_workbook(xa)["Coding"]
     head = [c.value for c in ws[1]]
     assert not any("LLM" in h for h in head) and ws.max_row - 1 == (asg["validator"] == "A").sum()
+    assert all(c.data_type != "f" for r in ws.iter_rows() for c in r)
+    assert ws.cell(2, head.index("CI log excerpt (archived)") + 1).value == "== run 1 (CI) @ abc"
+    assert all(not str(dv.formula1).startswith("=") for dv in ws.data_validations.dataValidation)
     # humans code blind: A codes its rows
     wb = load_workbook(xa)
     for row in wb["Coding"].iter_rows(min_row=2):

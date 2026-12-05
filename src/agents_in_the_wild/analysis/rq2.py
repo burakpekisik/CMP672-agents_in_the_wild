@@ -1260,6 +1260,8 @@ def export_sheet(coder: str, phase: str = "validation", force: bool = False) -> 
             v = view[c] if c in view else row.get(c, "")
             v = "" if _blank(v) else v
             cell = ws.cell(row=i, column=j, value=v)
+            if isinstance(v, str) and v.startswith("="):
+                cell.data_type = "s"  # evidence text such as "== run ..." is text, not an Excel formula
             cell.font = Font(name=FONT)
             cell.alignment = Alignment(vertical="top", wrap_text=c != "pr_url")
             cell.border = THIN
@@ -1271,14 +1273,12 @@ def export_sheet(coder: str, phase: str = "validation", force: bool = False) -> 
     last = len(df) + 1
     col = {c: get_column_letter(keep.index(c) + 1) for c in inputs}
     checks = [
-        ("primary_code", f"=Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
-        ("secondary_code", f"=Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
-        ("build_error_type", f"=Codes!$B$2:$B${len(BUILD_ERROR_TYPES) + 1}", "Pick a build error type."),
+        ("primary_code", f"Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
+        ("secondary_code", f"Codes!$A$2:$A${len(CODES) + 1}", "Pick a code from the list."),
+        ("build_error_type", f"Codes!$B$2:$B${len(BUILD_ERROR_TYPES) + 1}", "Pick a build error type."),
     ]
     if phase == "review":
-        checks.append(
-            ("review_decision", f"=Codes!$C$2:$C${len(REVIEW_DECISIONS) + 1}", "agree or override.")
-        )
+        checks.append(("review_decision", f"Codes!$C$2:$C${len(REVIEW_DECISIONS) + 1}", "agree or override."))
     for c, rng, msg in checks:
         dv = DataValidation(
             type="list",
