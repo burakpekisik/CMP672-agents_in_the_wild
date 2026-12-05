@@ -36,3 +36,11 @@ def test_run_record_extracts_pr_numbers():
     assert (
         ci_logs.run_record({"id": 8, "head_repository": None, "pull_requests": None})["pull_requests"] == []
     )
+
+
+def test_prioritise_keeps_oldest_first_within_groups():
+    from agents_in_the_wild.mining.ci_logs import prioritise
+
+    todo = [("r", {"id": i}) for i in (1, 2, 3, 4, 5)]  # already oldest first
+    assert [run["id"] for _, run in prioritise(todo, {4, 2})] == [2, 4, 1, 3, 5]
+    assert prioritise(todo, set()) == todo

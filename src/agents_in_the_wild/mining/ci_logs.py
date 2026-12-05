@@ -213,6 +213,40 @@ def _fetch(client: RestClient, repo: str, run: dict) -> tuple[str, str, int]:
     return "error", detail or f"HTTP {code}, invalid zip", 0
 
 
+PRIORITY_FILE = config.MINING_RAW / "ci_logs_priority.txt"
+
+
+def prioritise(todo: list, priority_ids: set) -> list:
+    """Priority runs first; the oldest-first order is kept inside both groups (stable sort)."""
+    return sorted(todo, key=lambda item: item[1]["id"] not in priority_ids)
+
+
+def apr_run_ids(runs: list[tuple[str, dict]]) -> set:
+    """Run ids relevant to RQ2: runs on a commit of an in-scope APR/mixed PR of an eligible repository
+    (git-stage data), or runs whose `pull_requests` field names such a PR."""
+    import pandas as pd
+
+    pc = pd.read_csv(config.MINING_PROCESSED / "pr_classified.csv.gz", low_memory=False,
+                     usecols=["repo", "number", "in_scope", "label"])  # fmt: skip
+    eligible = set(pd.read_csv(config.MINING_PROCESSED / "repo_summary.csv").query("eligible")["repo"])
+    sel = pc[(pc["in_scope"] == True) & pc["label"].isin(["apr", "mixed"]) & pc["repo"].isin(eligible)]  # noqa: E712
+    wanted = {(r.repo, int(r.number)) for r in sel.itertuples()}
+    shas: set = set()
+    for repo in sel["repo"].unique():
+        with open(config.MINING_RAW / "pr_scan" / f"{slug(repo)}.jsonl", encoding="utf-8") as fh:
+            for line in fh:
+                p = json.loads(line)
+                if (repo, p["number"]) in wanted:
+                    shas.add(p["head_sha"])
+                    shas.update(c["sha"] for c in p["commits"])
+    ids = set()
+    for repo, run in runs:
+        prs = {(repo, int(n)) for n in (run.get("pull_requests") or []) if n is not None}
+        if run.get("head_sha") in shas or prs & wanted:
+            ids.add(run["id"])
+    return ids
+
+
 def download_all(client: RestClient, repos: list[str]) -> dict:
     index = load_index()
     todo = []
@@ -221,6 +255,8 @@ def download_all(client: RestClient, repos: list[str]) -> dict:
         if valid_zip(LOGS_DIR / slug(repo) / f"{run['id']}.zip") or (prev and prev["status"] != "error"):
             continue
         todo.append((repo, run))
+    if PRIORITY_FILE.exists():  # RQ2-relevant runs first (written by --write-priority)
+        todo = prioritise(todo, {int(x) for x in PRIORITY_FILE.read_text().split()})
     stats = {"ok": 0, "gone_410": 0, "gone_404": 0, "error": 0, "bytes": 0, "seconds": 0.0, "todo": len(todo)}
     new_file = not INDEX_CSV.exists()
     INDEX_CSV.parent.mkdir(parents=True, exist_ok=True)
@@ -299,7 +335,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--measure", action="store_true", help="measure on the first repositories and stop")
     ap.add_argument("--skip-measure", action="store_true")
+    ap.add_argument("--write-priority", action="store_true", help="write the RQ2-relevant run ids and stop")
     args = ap.parse_args()
+    if args.write_priority:
+        ids = apr_run_ids(collect_runs(repo_order()))
+        PRIORITY_FILE.write_text("\n".join(str(i) for i in sorted(ids)) + "\n")
+        log(f"wrote {len(ids)} priority run ids to {PRIORITY_FILE}")
+        return
     client = RestClient(reserve=P["reserve_requests"], log=log)
     repos = repo_order()
     log(f"{len(repos)} repositories; core budget {client.remaining}")
