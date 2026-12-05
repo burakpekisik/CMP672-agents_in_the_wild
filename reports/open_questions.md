@@ -169,3 +169,23 @@ informational); a human proposing only an inductive `new_code` counts as the lab
 the review sheets show the LLM confidence but not whether a row is a low-confidence or a spot-check row; coder sheets and
 packets show only human-authored comments and reviews (bot comments are excluded), and failed checks of the first and last
 commit are merged into one list.
+
+## Q11 – RQ2 codebook gap for revised PRs (decision 6, 2026-12-05)
+
+The Table III codebook has no code for a revised (merged) PR that nobody discussed: `abandoned_no_review` means "closed
+without any human interaction" and only makes sense for rejected PRs, and `no_evidence` was defined for reviewed PRs only.
+The pilot LLM coding run (prompt SHA-256 `e9005e7f...`, archived in `data/analysis/rq2/coding/llm_raw_pilot_v1/`, 374 rows)
+exposed this: of 309 revised PRs, 101 were coded `abandoned_no_review` (prompt rule 1 forced it for PRs without human
+interaction) and 184 of 309 had `low` confidence. Two causes: 9,197 of 10,657 revised APRs are "revised" only because
+follow-up commits touched build/CI files, often with no human discussion; and the packets showed only the headlines of the
+follow-up commits, not their build/CI diffs, although the method codes "revision diffs".
+
+User decision (2026-12-05): (a) the build/CI diffs of the follow-up commits are added to the evidence (packets and sheets);
+(b) `abandoned_no_review` is restricted to rejected PRs closed without any human interaction; a revised PR whose reason for the
+change cannot be identified from any evidence (discussion, follow-up build/CI diffs, failed checks, logs) is `no_evidence`;
+the prompt and the coding guide give guidance for revised PRs (the code is the reason the build/CI change was needed).
+Codebook identifiers are unchanged.
+
+Paper: the methodology sentence on `abandoned` / `no evidence` (Section III-B6 and Table III) must be updated: `abandoned`
+applies to rejected PRs only and `no evidence` also covers revised PRs without an identifiable reason. The prompt hash
+changes; the pilot run is kept as evidence only and is not read by the pipeline.

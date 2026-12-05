@@ -42,6 +42,17 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
    adjudicates each disagreement (rotation), and humans review all low-confidence LLM codes plus a seeded 10% spot-check.
    The frozen sample is unchanged. See `RQ2_CODING_GUIDE.md`, `RQ2_LLM_PROMPT.md`, `reports/open_questions.md` Q10.
 
+## Decisions (user, 2026-12-05, after the pilot LLM coding run)
+
+6. A pilot run (archived in `data/analysis/rq2/coding/llm_raw_pilot_v1/`, 374 rows) coded 101 of the 309 revised (merged)
+   PRs as `abandoned_no_review` and 184 of 309 as `low` confidence. Causes: 9,197 of 10,657 revised APRs are revised only
+   because follow-up commits touched build/CI files, often without any human discussion, and the packets showed only
+   follow-up commit headlines, not the build/CI diffs (the method codes "revision diffs"). Changes: (a) the build/CI diffs of
+   the follow-up commits are collected (`make analysis-rq2-diffs`, REST `commits/{sha}`, build/CI files only) and rendered in
+   packets and sheets (patch <= 1,500 characters per file, section <= 6,000 per PR); (b) `abandoned_no_review` is restricted
+   to rejected PRs; a revised PR without an identifiable reason is `no_evidence`; the prompt gains guidance for revised PRs.
+   The prompt SHA-256 changes (intended); the codebook identifiers are unchanged. See `reports/open_questions.md` Q11.
+
 ## Phases
 
 - **F0 Reproduce the pilot numbers from the repository** (current code includes the merge-path fix of 279a55b).
