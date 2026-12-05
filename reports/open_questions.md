@@ -147,3 +147,25 @@ one check; the model drops PRs with missing covariates and standardises log init
 sensitivity treats an HPR author as having agent traces when the same login authored an apr / mixed /
 review_assistant PR or a PR with an agent footer in the same repository (commit-level traces per author are not
 available).
+
+## Q10 – RQ2 coding design: LLM-assisted coding with human validation (decision 5, 2026-12-05)
+
+The 3rd deliverable describes two human coders with a 20% double-coded calibration. The user decided on 2026-12-05 to
+change this because of workload and because the team has three coders: an LLM coder (`claude-sonnet-5-5`) codes all 374
+PRs from per-PR evidence packets, following Ahmed, Devanbu, Treude, Pradel (MSR 2025, DOI 10.1109/MSR66628.2025.00086), who
+measure LLM-human agreement on a subset and use model confidence to decide which samples the LLM may annotate alone.
+The frozen sample is unchanged; its seeded 20% calibration subset (75 PRs) is the validation set.
+
+Validity safeguards: (1) the humans code the 75 validation rows blind (the LLM codes are not shown); (2) overall kappa
+(human vs LLM, primary code) must be >= 0.6, otherwise the study falls back to full human coding (not implemented, `report`
+stops); (3) every validation disagreement is adjudicated by a different human (rotation A->B, B->C, C->A); (4) every row
+with LLM confidence `low` and a seeded 10% (rounded up) spot-check of the other rows are reviewed by humans, and the
+spot-check agreement is reported with a 95% Wilson interval; (5) the prompt file hash is stored with every LLM code; (6) each
+human handles disjoint rows, so no inter-human agreement is measured (stated as a limitation). The paper text (Section
+III-B6, Table III workflow, threats) must be updated to this design.
+
+Choices the specification left open: a validation disagreement means a different primary code (secondary codes are only
+informational); a human proposing only an inductive `new_code` counts as the label `new_code` and so disagrees with the LLM;
+the review sheets show the LLM confidence but not whether a row is a low-confidence or a spot-check row; coder sheets and
+packets show only human-authored comments and reviews (bot comments are excluded), and failed checks of the first and last
+commit are merged into one list.

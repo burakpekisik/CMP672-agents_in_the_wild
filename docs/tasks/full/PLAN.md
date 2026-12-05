@@ -33,6 +33,15 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
 3. Mixed-effects logistic regression with R `lme4::glmer` (frequentist, as in the paper); the user installs R.
 4. Page limit is handled later by the user; implement completely.
 
+## Decisions (user, 2026-12-05)
+
+5. RQ2 coding becomes LLM-assisted coding with human validation (Ahmed, Devanbu, Treude, Pradel, "Can LLMs Replace Manual
+   Annotation of Software Engineering Artifacts?", MSR 2025, DOI 10.1109/MSR66628.2025.00086) instead of two human coders:
+   the LLM codes all 374 sampled PRs; three human coders (A, B, C), each on different rows, code the 75 calibration rows
+   blind as the validation set (kappa human vs LLM >= 0.6, else fall back to full human coding), a different human
+   adjudicates each disagreement (rotation), and humans review all low-confidence LLM codes plus a seeded 10% spot-check.
+   The frozen sample is unchanged. See `RQ2_CODING_GUIDE.md`, `RQ2_LLM_PROMPT.md`, `reports/open_questions.md` Q10.
+
 ## Phases
 
 - **F0 Reproduce the pilot numbers from the repository** (current code includes the merge-path fix of 279a55b).
@@ -49,6 +58,6 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
 - **F5 RQ1 analysis** (Table V of the paper): Fisher + OR, Mann–Whitney U + Cliff's δ, Holm; glmer with
   `(1 | repo)`; per agent, per change category; strict-human sensitivity.
 - **F6 RQ2 coding**: rejected + revised APRs, sample stratified by agent (95% / 5%); Excel coding sheets with
-  evidence; two human coders, 20% calibration, Cohen's κ ≥ 0.6, third coder resolves.
+  evidence; LLM coder + three human coders (validation, adjudication, review; decision 5), Cohen's κ ≥ 0.6 human vs LLM.
 - **F7 Paper**: Results, Discussion, Threats (Wohlin), Conclusion, Individual contributions; no abstract;
   generated tables; replication package.

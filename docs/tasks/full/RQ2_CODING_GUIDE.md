@@ -1,4 +1,9 @@
-# RQ2 coding guide (coders A and B)
+# RQ2 coding guide (LLM coder, human coders A, B and C)
+
+Design (decision 5, 2026-12-05): LLM-assisted coding with human validation, after Ahmed, Devanbu, Treude, Pradel, "Can LLMs
+Replace Manual Annotation of Software Engineering Artifacts?", MSR 2025 (DOI 10.1109/MSR66628.2025.00086): the LLM codes
+every PR, humans measure LLM-human agreement on a subset and use the LLM's confidence to decide which codes a human must
+review. The LLM instructions are `docs/tasks/full/RQ2_LLM_PROMPT.md`.
 
 Goal: for each sampled agent-authored (APR) build/CI PR that was **rejected** (closed unmerged) or **revised**
 (merged after a CHANGES_REQUESTED review or a follow-up commit touching build/CI files), code the reason why
@@ -22,26 +27,42 @@ DevOps-Gym build error types (optional, column **Build error type**, only with a
 `unavailable_dependency_resource`. The error type says *what broke*; the code says *which failure category it belongs to*.
 
 Rules: code the reason that decided the outcome (rejected) or that triggered the change request or build/CI fix (revised).
-Use the evidence in the sheet in this order: reviewer and thread text, follow-up commits, failed checks and annotations,
+Use the evidence in the sheet (or packet) in this order: reviewer and thread text, follow-up commits, failed checks and annotations,
 archived CI-log excerpt, PR description. Open the PR link when the sheet text is not enough. `no_evidence` is only for
 reviewed PRs; a PR without any human interaction is `abandoned_no_review`. A reason that fits no code goes into
 **New code (inductive)** as short free text with the primary code left empty; use **Note** for doubts.
 
-## Filling the sheet
+## Workflow
 
-1. Open `data/analysis/rq2/coding/coding_<A|B>.xlsx`; edit only the yellow columns (PRIMARY CODE, Secondary code,
-   Build error type, New code, Note). Codes come from drop-downs. Never rename or reorder PRs.
-2. Save as `.xlsx` and run `make analysis-rq2-sheets`; it copies the codes into the CSV next to the sheet and never
-   overwrites a sheet that already exists.
-3. Code independently. Do not look at the other coder's sheet before the calibration is closed.
+Roles: the LLM coder (`LLM`) and three human coders A, B, C. Every human works on **different, non-overlapping** rows.
 
-## Calibration and agreement
+1. **LLM coding.** `make analysis-rq2-packets` writes one evidence packet per sampled PR to
+   `data/analysis/rq2/packets/` (exactly the evidence of the human sheet, limits stated at the top). The LLM codes every
+   packet with the prompt file and its output is saved as `data/analysis/rq2/coding/coding_LLM.csv`
+   (columns repo, number, primary_code, secondary_code, confidence, rationale, evidence_quote, model, prompt_sha256).
+   `make analysis-rq2-llm-check` verifies the file.
+2. **Validation set.** `make analysis-rq2-assign` splits the 75 calibration rows (the seeded 20% of the frozen sample)
+   disjointly among A, B, C (25 each; seeded shuffle, round-robin) into `rq2_assignment.csv`.
+3. **Blind human coding.** `make analysis-rq2-sheets-validation` creates `coding_<X>.xlsx` with only your 25 rows. The sheet
+   does not show the LLM's codes: do not look them up. Edit only the yellow columns (PRIMARY CODE, Secondary code, Build error
+   type, New code, Note); codes come from drop-downs. Save as `.xlsx` and run the same make target again: it copies the codes
+   into `coding_<X>.csv` and never overwrites a sheet that exists.
+4. **Agreement.** `make analysis-rq2-kappa` computes Cohen's kappa human vs LLM on the primary code over the validation rows
+   (overall: the decision statistic; per human coder and per code presence: informational) and writes `rq2_kappa.json`,
+   `rq2_disagreements.csv`. **Rule: overall kappa >= 0.6.** If it is lower, the LLM-assisted design is not accepted and the
+   study falls back to full human coding; `make analysis-rq2-report` stops with that message.
+5. **Adjudication.** When all 75 validation rows are coded, the kappa step writes the template `rq2_adjudication.csv` (never
+   overwritten) with one row per disagreement (human primary != LLM primary) and an `adjudicator` column: a *different*
+   human by rotation, A's rows by B, B's by C, C's by A. The adjudicator fills `final_primary` / `final_secondary` (and
+   `note`) after seeing both the human and the LLM code.
+6. **Review of the other 299 PRs.** `make analysis-rq2-sheets-review` (needs a valid `coding_LLM.csv`) writes
+   `rq2_review_assignment.csv`: every PR the LLM coded with `confidence = low`, plus a seeded spot-check of 10% (rounded up) of
+   the remaining PRs, split disjointly and evenly among A, B, C. Your sheet `review_<X>.xlsx` shows the LLM code, confidence,
+   rationale and quote next to the evidence. Fill **REVIEW DECISION**: `agree` (leave the code columns empty) or `override`
+   (fill PRIMARY CODE and, if needed, Secondary code, Build error type, New code, Note). Run the make target again to import.
+7. **Final codes.** `make analysis-rq2-report` assigns the final code per PR with the precedence adjudicated (validation
+   disagreement) > agreed in validation > review override > review agree > LLM accepted, and reports counts by source, the
+   validation kappa(s), the spot-check agreement rate with a 95% Wilson confidence interval, `rq2_summary.json` and Table VI.
 
-1. Rows marked YES in **Calibration** (a seeded 20% subset) are in both sheets and come first. Both coders code only these first.
-2. Run `make analysis-rq2-kappa`: it reports Cohen's kappa per code and overall (primary code) and writes
-   `rq2_disagreements.csv` plus the template `rq2_adjudication.csv`.
-3. Rule: overall kappa >= 0.6. If it is lower, the coders and the third author discuss the disagreements, refine the code
-   definitions in this guide, and recode the calibration rows in fresh sheets (keep the old CSVs). Repeat until kappa >= 0.6.
-4. The third author fills `final_primary` / `final_secondary` for every row of `rq2_adjudication.csv`.
-5. Only then code the remaining PRs: each remaining PR is assigned to one coder (`assigned_to` in `rq2_sample.csv`).
-6. `make analysis-rq2-report` merges agreed, adjudicated and single-coder codes into the summary, report and Table VI.
+A reason that fits no code goes into **New code (inductive)** as short free text with the primary code left empty (a human
+only; the LLM must use the codebook). Use **Note** for doubts.
