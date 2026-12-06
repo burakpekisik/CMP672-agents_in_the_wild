@@ -37,7 +37,7 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
 
 5. RQ2 coding becomes LLM-assisted coding with human validation (Ahmed, Devanbu, Treude, Pradel, "Can LLMs Replace Manual
    Annotation of Software Engineering Artifacts?", MSR 2025, DOI 10.1109/MSR66628.2025.00086) instead of two human coders:
-   the LLM codes all 374 sampled PRs; three human coders (A, B, C), each on different rows, code the 75 calibration rows
+   the LLM codes all 368 sampled PRs (redrawn 2026-12-06 after decision 7; the 374-PR sample is archived in `data/analysis/rq2/superseded_creation_anchor/`); three human coders (A, B, C), each on different rows, code the 74 calibration rows
    blind as the validation set (kappa human vs LLM >= 0.6, else fall back to full human coding), a different human
    adjudicates each disagreement (rotation), and humans review all low-confidence LLM codes plus a seeded 10% spot-check.
    The frozen sample is unchanged. See `RQ2_CODING_GUIDE.md`, `RQ2_LLM_PROMPT.md`, `reports/open_questions.md` Q10.

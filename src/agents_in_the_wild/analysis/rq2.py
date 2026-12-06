@@ -1139,6 +1139,22 @@ def collect_llm(raw_files: list[Path], model: str, prompt_hash: str) -> pd.DataF
     return df.sort_values(["repo", "number"]).reset_index(drop=True)
 
 
+LLM_BATCH_DIR = D / "coding" / "llm_batches"
+LLM_BATCHES = 8
+
+
+def cmd_llm_batches(force: bool = False) -> None:
+    """Write the fixed LLM batch lists: packet paths of the sample, round-robin over the frozen sample order."""
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    if LLM_BATCH_DIR.exists() and any(LLM_BATCH_DIR.glob("batch_*.txt")) and not force:
+        raise SystemExit(f"{LLM_BATCH_DIR} has batch files; they are never overwritten (use --force)")
+    LLM_BATCH_DIR.mkdir(parents=True, exist_ok=True)
+    paths = [f"data/analysis/rq2/packets/{_slug(r.repo, int(r.number))}.md" for r in sample.itertuples()]
+    for i in range(LLM_BATCHES):
+        (LLM_BATCH_DIR / f"batch_{i:02d}.txt").write_text("\n".join(paths[i::LLM_BATCHES]) + "\n", "utf-8")
+    print(json.dumps({"batches": LLM_BATCHES, "rows": len(paths)}))
+
+
 def cmd_llm_collect(force: bool = False) -> None:
     out = CODING_DIR / f"coding_{CFG['llm_coder']}.csv"
     if out.exists() and not force:
@@ -1950,6 +1966,7 @@ def main() -> None:
             "assign",
             "diffs",
             "packets",
+            "llm-batches",
             "llm-collect",
             "llm-check",
             "sheets",
@@ -1986,6 +2003,8 @@ def main() -> None:
         cmd_assign(a.force)
     elif a.step == "packets":
         cmd_packets(a.force, a.limit)
+    elif a.step == "llm-batches":
+        cmd_llm_batches(a.force)
     elif a.step == "llm-collect":
         cmd_llm_collect(a.force)
     elif a.step == "llm-check":
