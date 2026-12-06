@@ -72,6 +72,32 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
    columns (sensitivity check). `ci_first_*` is defined by the first commit of the PR, not by the split, and is unchanged.
    See `reports/open_questions.md` Q12. RQ2 is not re-sampled yet (impact numbers in Q12).
 
+## Decisions (user, 2026-12-06, after the merge-commit check)
+
+8. **Merge commits by parent count; RQ2 sample repaired, not redrawn.** The follow-up split excluded sync merges only by
+   the message regex `^Merge (branch|remote-tracking branch|pull request|commit|tag)`. Messages such as "Merge main into
+   X", "Merge trunk into codex/y" or "Merge main and recompile lock files" slipped through, so upstream build/CI changes
+   brought in by a merge made PRs `revised`. The stated definition is "non-merge commit", i.e. a commit with at least two
+   parents (`common/merge_commits.py::is_merge_commit`; regex only as a fallback when the parent count is missing - 0
+   fallbacks in the final run). A merge is excluded from follow-ups regardless of extra edits in it: conflict resolution
+   cannot be separated from the upstream changes. Parent counts: `make mining-parents` (GraphQL, 4,928 points, 100 min
+   wall clock, 0 errors, 578,613 commits of 78,823 PRs, 92,976 merges) -> `data/mining/processed/commit_parents.csv.gz`.
+   `api_flatten` (follow-ups, initial commits, first-commit / commit-share rule) and `analysis/rq2.py` (`normalise_evidence`)
+   share the predicate. RQ1 was re-run; see `reports/open_questions.md` Q13 for the old-vs-new numbers.
+   RQ2: the sample is **repaired**, not redrawn (`rq2.py repair-sample`), because human coders may already have typed into
+   the validation sheets. Justification: an SRS restricted to the eligible units is an SRS of the eligible part of the
+   stratum, and extending it by an SRS of the eligible non-sampled units gives an SRS of the target size, so the
+   stratified design stays valid. Rules: recompute population and Cochran + FPC target with unchanged parameters;
+   drop sampled PRs that left the population; keep all others with their calibration flag and assignment; per cell fill
+   a deficit by seeded SRS (seed 672) from the eligible non-sampled units and drop a surplus by seeded SRS among the
+   non-validation rows only; replace every dropped validation row by a newly drawn row of the same coder. Log:
+   `data/analysis/rq2/sample_repair.csv`; human sheets are not regenerated (`coding/sheet_changes.csv` lists the rows
+   to remove / add); LLM: the raw outputs stay, `batch_08.txt` codes the added PRs, `batch_09_recode.txt` lists kept PRs
+   whose follow-up / build/CI packet sections changed.
+   Second finding: the live RQ2 evidence fetch read only the first 100 commits of a PR, so late follow-ups of PRs with
+   more than 100 commits were missing (helixml/helix#2516, quarkusio/quarkus#55952). The fetch now follows the commit pages
+   and the cached follow-up lists were recomputed from the collection (`rq2.py evidence --refresh-followups`).
+
 ## Phases
 
 - **F0 Reproduce the pilot numbers from the repository** (current code includes the merge-path fix of 279a55b).

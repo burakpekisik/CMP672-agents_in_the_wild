@@ -107,6 +107,17 @@ checked at import). Column definitions are those of T04/T05 above.
 | `mining/raw/logs/api.log`, `api_cost.csv`, `api_measure.{csv,json}` (ignored) | – | run log, points and seconds per query, F3 measurement and extrapolation |
 | `mining/raw/ready_events/<owner>__<name>.jsonl` (ignored), `.done` | 1 per PR of `api_prs.csv.gz` | decision 7: `isDraft`, `createdAt` and the ReadyForReviewEvent / ConvertToDraftEvent timeline items of the PR (`make mining-ready`, cost in `raw/logs/api_cost.csv`, kind `ready`) |
 | `mining/processed/review_anchor.csv` | 1 per PR | `repo, number, created_at, is_draft_now, first_ready_at, first_convert_to_draft_at, created_as_draft, anchor_at, anchor_basis` (`created`, `ready_for_review`, `never_ready` = draft closed unready, empty `anchor_at`), `events_truncated` |
+| `mining/raw/commit_parents/<owner>__<name>.jsonl` (ignored), `.done` | 1 per PR | decision 8: `[oid, parent_count]` of every commit of the PR (`make mining-parents`, cost in `raw/logs/api_cost.csv`, kind `parents`) |
+| `mining/processed/commit_parents.csv.gz` | 1 per PR commit (578,613) | `repo, number, oid, parent_count`; merge commit = `parent_count >= 2` (`common/merge_commits.py`) |
 | `mining/processed/api_prs.csv.gz` | 1 per collected PR | final labels (`label`, `label_ge_half`, `apr_basis`, `agent_tool(s)`), exclusions (`excluded_by`: open, outside_window, EC1, EC2, EC3), `analysis_group`, Table II measures (`ci_first_*`, `ci_last_*`, `failed_check_runs_last`, `merged`, `time_to_merge_h`, `anchor_basis`, `followup_commits(_agent/_other/_by_commit_date)`, `lines_changed_after`, `buildci_files_changed_review`, `buildci_changed_review` (all follow-up measures and `initial_*` anchored at the review anchor, decision 7; the creation-anchored values are the same columns with suffix `_since_creation`), `review_comments`, `review_count`, `initial_lines/files`, `author_association`, `change_category`, `dependency_only`); definitions in the docstring of `mining/api_flatten.py` |
 | `mining/processed/eligibility_api.csv` | 1 per repo with an analysis-set PR | `apr_api`, `hpr_api`, `eligible_api` |
 | `mining/processed/git_vs_api_labels.csv` | – | git label x API label counts |
+
+### RQ2 sample repair (decision 8)
+
+| File | Content |
+|---|---|
+| `analysis/rq2/sample_repair.csv` | `repo, number, action` (dropped / added / restratified), `reason`, `stratum`, `role`, `validator` of every change made by `make analysis-rq2-repair-sample` |
+| `analysis/rq2/rq2_sampling.json` | adds a `repair` block: counts, per-cell kept / target / added / dropped and per-stratum sample before / after |
+| `analysis/rq2/coding/sheet_changes.csv` | `validator, repo, number, action` (removed / added): validation rows to remove from / add to the human sheets (the sheets are not regenerated) |
+| `analysis/rq2/coding/llm_batches/batch_08.txt`, `batch_09_recode.txt` | packets of the added PRs; kept PRs whose follow-up / build/CI packet sections changed (re-coding candidates) |

@@ -945,19 +945,30 @@ def summarise(
 
 
 def cmd_evidence(
-    fetch: bool = True, limit: int | None = None, rest_annotations: bool = False, refresh: bool = False
+    fetch: bool = True,
+    limit: int | None = None,
+    rest_annotations: bool = False,
+    refresh: bool = False,
+    refresh_followups_only: bool = False,
 ) -> None:
     sample = pd.read_csv(D / "rq2_sample.csv")
     cache = D / "evidence"
     cache.mkdir(parents=True, exist_ok=True)
     ok_runs = ok_log_runs()
     rows = []
+    refreshed = 0
     todo = sample if limit is None else sample.head(limit)
     for rec in todo.itertuples():
         f = cache / f"{_slug(rec.repo, rec.number)}.json"
         cached = json.loads(f.read_text("utf-8")) if f.exists() else None
         if cached and not refresh and (cached["origin"] == "graphql" or not fetch):
             ev = cached
+            if refresh_followups_only and (raw := load_raw_pr(rec.repo, int(rec.number))) is not None:
+                if refresh_followups(
+                    ev, raw
+                ):  # decision 8: merges by parent count, commit list of the collection
+                    refreshed += 1
+                    f.write_text(json.dumps(ev, indent=1), "utf-8")
         else:
             ev = None
             if fetch:
@@ -981,6 +992,8 @@ def cmd_evidence(
         rows.append(row)
     out = pd.DataFrame(rows)
     out.to_csv(D / "rq2_evidence_index.csv", index=False)
+    if refresh_followups_only:
+        print(f"follow-up lists changed in {refreshed} cached evidence files")
     print(
         f"{len(out)} evidence rows; with any evidence {int(out['evidence_any'].sum()) if len(out) else 0}; with log {int(out['src_ci_log'].sum()) if len(out) else 0}"
     )
@@ -2333,6 +2346,11 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="evidence/diffs: first N sampled PRs or commits only (testing)")
     ap.add_argument("--refresh", action="store_true", help="evidence: refetch cached PRs")
     ap.add_argument(
+        "--refresh-followups",
+        action="store_true",
+        help="evidence: recompute the follow-up lists of cached evidence from the collection (decision 8)",
+    )
+    ap.add_argument(
         "--rest-annotations",
         action="store_true",
         help="evidence: fetch check-run annotations via REST (only after the CI-log download has finished)",
@@ -2348,7 +2366,11 @@ def main() -> None:
         cmd_recode_list(Path(a.old_packets))
     elif a.step == "evidence":
         cmd_evidence(
-            fetch=not a.offline, limit=a.limit, rest_annotations=a.rest_annotations, refresh=a.refresh
+            fetch=not a.offline,
+            limit=a.limit,
+            rest_annotations=a.rest_annotations,
+            refresh=a.refresh,
+            refresh_followups_only=a.refresh_followups,
         )
     elif a.step == "diffs":
         cmd_diffs(limit=a.limit)

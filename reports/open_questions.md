@@ -210,3 +210,27 @@ RQ2 impact (computed, not applied; the frozen sample and its coding are untouche
 unchanged. The population falls from 12,881 to 8,623 (revised 10,657 -> 6,399; rejected 2,224 unchanged), of which 11 PRs
 become revised that were not before (a skipped follow-up commit without scan data was the reason for an unknown path list).
 Copilot revised: 5,928 -> 2,380. The sample must be redrawn before RQ2 continues.
+
+## Q13 - Merge commits detected by message regex instead of parent count (decision 8, 2026-12-06)
+
+Issue: `api_flatten.SYNC_MERGE` matched only `Merge (branch|remote-tracking branch|pull request|commit|tag)`. 4,388 commit
+headlines starting with "Merge " were not matched; `analysis/rq2.py` dropped every "Merge " headline, so the two disagreed.
+In the RQ2 sample (N=368) 22 `revised` PRs (basis buildci_followup/both) had no build/CI diff in their packet: 20 were
+explained by such merges (Automattic/vip-cli#2960 "Merge trunk into codex/dual-npm-lockfiles", github/gh-aw#32365
+"Merge main and recompile lock files"); 2 were not: helixml/helix#2516 and quarkusio/quarkus#55952 have more than 100
+commits and the live evidence fetch (`first:100`) missed the follow-up commit (second bug, fixed).
+
+Resolution: merge = at least 2 parents (decision 8). All 578,613 commits of the 78,823 PRs have a parent count
+(92,976 merges; 191 PRs have more than 250 commits and 46 PRs have none in the API list, as in the collection).
+Follow-up commits (after the review anchor): 62,647 merges by both rules, 5,201 by parents only (newly excluded, in 2,983
+PRs), 76 by the regex only (newly counted, in 40 PRs); total follow-up commits 202,955 -> 197,830.
+Classification: author type changed for 113 PRs (apr->bot 15, apr->mixed 24, apr->hpr 2, bot->apr 2, mixed->apr 9,
+mixed->hpr 61); `buildci_changed_review` changed for 1,824 PRs (1,761 true->false, 13 false->true); `followup_commits`
+for 3,015 PRs. RQ1 (APR vs HPR): n 22,606/44,306 -> 22,578/44,363; merged 90.16% vs 87.74% -> 90.18% vs 87.74% (OR 1.281 ->
+1.283); ci_first_pass p 0.0276 -> 0.0182; ci_last_pass 79.26% -> 79.24% vs 77.33% -> 77.34%; buildci_changed_review
+27.66% -> 24.73% (APR), 21.53% -> 19.44% (HPR), OR 1.394 -> 1.361; follow-up commits Q3 (APR) 3 -> 2; no significance
+decision changed; GLMM `merged` author_type OR 0.932 -> 0.934 (p 0.0575 -> 0.064), `ci_last_pass` OR 1.188 -> 1.183.
+RQ2: population 8,623 -> 8,114 (revised 6,399 -> 5,896), target 368 -> 367; the sample was repaired (24 rows no longer
+eligible dropped, 1 surplus dropped, 24 added, 9 validation rows replaced for the same coders), not redrawn. Open point:
+the repaired sample is an SRS per cell, but replacement validation rows are drawn from the added rows, not from the
+dropped rows' own strata.
