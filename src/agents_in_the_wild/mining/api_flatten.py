@@ -29,17 +29,23 @@ Definitions chosen here (everything else follows docs/protocol.md and the paper,
   `unresolved` if no failure but some check is still running or ended
   cancelled|action_required|stale|startup_failure (GitHub check-run docs); `no_signal` when the commit has
   no checks. `ci_*_pass` is 1/0 for pass/fail and NA otherwise.
-- Follow-up commit: non-merge commit whose *author* date is later than the PR creation time (author dates
+- Review anchor (decision 7, data/mining/processed/review_anchor.csv from `mining.ready_events`): the
+  moment the PR was first offered for review. Created as a draft and later marked ready -> the first
+  ReadyForReviewEvent (`anchor_basis=ready_for_review`); created as a draft and never marked ready ->
+  no follow-up commits at all (`never_ready`); otherwise `createdAt` (`created`). The Copilot coding agent
+  opens its PR as a draft and commits the work afterwards; anchoring at `createdAt` counted that work as
+  follow-up. The creation-anchored values stay as `*_since_creation` columns for a sensitivity check.
+- Follow-up commit: non-merge commit whose *author* date is later than the review anchor (author dates
   survive rebases; committer dates do not). The committer-date variant is kept as
   `followup_commits_by_commit_date`. Sync merges (`Merge branch|remote-tracking branch|pull request ...`)
   are never counted as follow-ups. Agent-marked follow-up: the commit has an effective coding-agent marker;
-  the rest is `other`.
-- Lines changed after creation: sum of additions + deletions of the follow-up commits. Initial size: lines of
-  the other non-merge commits (`initial_lines`) and the number of distinct paths they touch
-  (`initial_files`, from the git scan, NA when a commit is not in the scan).
+  the rest is `other`. A PR without a row in review_anchor.csv gets NA for every follow-up-based measure.
+- Lines changed after the anchor: sum of additions + deletions of the follow-up commits. Initial size: lines
+  of the other non-merge commits (authored at or before the anchor; `initial_lines`) and the number of
+  distinct paths they touch (`initial_files`, from the git scan, NA when a commit is not in the scan).
 - Build/CI files changed during review: distinct build/CI paths (heuristics/build_ci.py) touched by
-  follow-up commits, from the git scan's per-commit paths; NA when a follow-up commit is not in the git data
-  or its path list is capped.
+  follow-up commits (after the review anchor), from the git scan's per-commit paths; NA when a follow-up
+  commit is not in the git data or its path list is capped.
 - Dependency-only: every changed path (git scan, own range) is a dependency manifest (go.mod, go.sum,
   go.work, go.work.sum, pom.xml, gradle/libs.versions.toml) AND the title says
   bump|upgrade|update|pin|renovate|dependenc|deps. Both components are stored (`deps_files_only`,
@@ -274,9 +280,78 @@ def dependency_flags(title: str, scan: dict | None) -> dict:
     }
 
 
+# --- follow-up split -----------------------------------------------------------------------------------
+NEVER = dt.datetime.max.replace(tzinfo=dt.UTC)  # anchor of a draft that was never marked ready
+MEASURES = (
+    "followup_commits",
+    "followup_commits_agent",
+    "followup_commits_other",
+    "followup_commits_by_commit_date",
+    "lines_changed_after",
+    "initial_lines",
+    "initial_files",
+    "buildci_files_changed_review",
+    "buildci_changed_review",
+)
+CREATED_ANCHOR = {"anchor_basis": "created"}  # default: anchor at createdAt (no review_anchor.csv row needed)
+
+
+def split_time(anchor: dict | None, created: dt.datetime | None) -> dt.datetime | None:
+    """Time after which a commit is a follow-up; None when unknown (PR without an anchor row)."""
+    if anchor is None:
+        return None
+    basis = anchor["anchor_basis"]
+    if basis == "never_ready":
+        return NEVER
+    if basis == "ready_for_review":
+        return parse_time(anchor["anchor_at"])
+    return created
+
+
+def revision_measures(
+    real: list[dict], scan_commits: dict, has_scan: bool, anchor: dt.datetime | None, suffix: str
+) -> dict:
+    """Follow-up measures for the split at `anchor` (author date strictly after = follow-up)."""
+    if anchor is None:
+        return {m + suffix: None for m in MEASURES}
+    after = [c for c in real if (a := parse_time(c["author_date"])) and a > anchor]
+    after_by_commit = [c for c in real if (a := parse_time(c["committer_date"])) and a > anchor]
+    after_shas = {c["sha"] for c in after}
+    marked = [c for c in after if _strong_tools(c, CODING_AGENT)]
+    initial = [c for c in real if c["sha"] not in after_shas]
+    out = {
+        "followup_commits": len(after),
+        "followup_commits_agent": len(marked),
+        "followup_commits_other": len(after) - len(marked),
+        "followup_commits_by_commit_date": len(after_by_commit),
+        "lines_changed_after": sum(c["additions"] + c["deletions"] for c in after),
+        "initial_lines": sum(c["additions"] + c["deletions"] for c in initial),
+    }
+
+    def known(cs: list[dict]) -> bool:
+        return has_scan and all(c["sha"] in scan_commits and not scan_commits[c["sha"]]["capped"] for c in cs)
+
+    if known(after):
+        touched = {p for c in after for p in scan_commits[c["sha"]]["paths"]}
+        out["buildci_files_changed_review"] = len({p for p in touched if match_path(p)})
+        out["buildci_changed_review"] = out["buildci_files_changed_review"] > 0
+    else:
+        out["buildci_files_changed_review"], out["buildci_changed_review"] = None, None
+    out["initial_files"] = (
+        len({p for c in initial for p in scan_commits[c["sha"]]["paths"]}) if known(initial) else None
+    )
+    return {m + suffix: out[m] for m in MEASURES}
+
+
 # --- one PR --------------------------------------------------------------------------------------------
 def flatten_pr(
-    repo: str, rec: dict, git_row: dict | None, scan: dict | None, markers=None, bots=None
+    repo: str,
+    rec: dict,
+    git_row: dict | None,
+    scan: dict | None,
+    markers=None,
+    bots=None,
+    anchor: dict | None = CREATED_ANCHOR,
 ) -> dict:
     markers, bots = markers or default_markers(), bots or default_bots()
     pr, flags = rec["pr"], rec["flags"]
@@ -369,40 +444,25 @@ def flatten_pr(
         row[f"ci_{tag}_failed_status"] = st["failed_status"]
         row[f"ci_{tag}_required_failed"] = st["required_failed"]
     row["failed_check_runs_last"] = row["ci_last_failed_runs"]
-    # revision effort
+    # revision effort: anchored at the review anchor (decision 7) and, as a sensitivity check, at creation
     real = [c for c in commits if not c["is_sync_merge"]]
-    after = [c for c in real if (a := parse_time(c["author_date"])) and created and a > created]
-    after_by_commit = [c for c in real if (a := parse_time(c["committer_date"])) and created and a > created]
-    after_shas = {c["sha"] for c in after}
-    marked = [c for c in after if _strong_tools(c, CODING_AGENT)]
-    row.update(
-        followup_commits=len(after),
-        followup_commits_agent=len(marked),
-        followup_commits_other=len(after) - len(marked),
-        followup_commits_by_commit_date=len(after_by_commit),
-        lines_changed_after=sum(c["additions"] + c["deletions"] for c in after),
-        initial_lines=sum(c["additions"] + c["deletions"] for c in real if c["sha"] not in after_shas),
-    )
-    # paths from the git scan
     scan_commits = (scan or {}).get("commits", {})
-    paths_known = scan is not None and all(
-        c["sha"] in scan_commits and not scan_commits[c["sha"]]["capped"] for c in after
-    )
-    if paths_known:
-        touched = {p for c in after for p in scan_commits[c["sha"]]["paths"]}
-        row["buildci_files_changed_review"] = len({p for p in touched if match_path(p)})
-        row["buildci_changed_review"] = row["buildci_files_changed_review"] > 0
-    else:
-        row["buildci_files_changed_review"], row["buildci_changed_review"] = None, None
-    initial = [c for c in real if c["sha"] not in after_shas]
-    if scan is not None and all(
-        c["sha"] in scan_commits and not scan_commits[c["sha"]]["capped"] for c in initial
-    ):
-        row["initial_files"] = len({p for c in initial for p in scan_commits[c["sha"]]["paths"]})
-    else:
-        row["initial_files"] = None
+    row.update(anchor_basis=(anchor or {}).get("anchor_basis"))
+    row.update(revision_measures(real, scan_commits, scan is not None, split_time(anchor, created), ""))
+    row.update(revision_measures(real, scan_commits, scan is not None, created, "_since_creation"))
     row.update(dependency_flags(pr["title"], scan))
     return row
+
+
+def load_anchors() -> dict[tuple[str, int], dict]:
+    path = OUT / "review_anchor.csv"
+    if not path.exists():
+        raise SystemExit(f"{path} is missing: run `make mining-ready` first")
+    df = pd.read_csv(path, dtype={"anchor_at": str, "anchor_basis": str})
+    return {
+        (r.repo, int(r.number)): {"anchor_at": r.anchor_at, "anchor_basis": r.anchor_basis}
+        for r in df.itertuples()
+    }
 
 
 # --- all repositories -----------------------------------------------------------------------------------
@@ -410,7 +470,9 @@ def flatten_all() -> pd.DataFrame:
     git = pd.read_csv(config.MINING_PROCESSED / "pr_classified.csv.gz", low_memory=False)
     git = git[git["in_scope"]]
     markers, bots = default_markers(), default_bots()
+    anchors = load_anchors()
     rows = []
+    missing = 0
     for f in sorted(API_DIR.glob("*.jsonl")):
         repo = f.stem.replace("__", "/", 1)
         recs = [json.loads(line) for line in f.open(encoding="utf-8") if line.strip()]
@@ -422,7 +484,10 @@ def flatten_all() -> pd.DataFrame:
         g = git[git["repo"] == repo].set_index("number")
         for r in recs:
             gr = g.loc[r["number"]].to_dict() if r["number"] in g.index else None
-            rows.append(flatten_pr(repo, r, gr, scan.get(r["number"]), markers, bots))
+            anchor = anchors.get((repo, r["number"]))
+            missing += anchor is None
+            rows.append(flatten_pr(repo, r, gr, scan.get(r["number"]), markers, bots, anchor))
+    print(f"PRs without a review_anchor.csv row (NA follow-up measures): {missing}")
     return pd.DataFrame(rows)
 
 

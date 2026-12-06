@@ -25,6 +25,8 @@ data/mining/raw/ci_logs/
 data/mining/raw/logs/
 # Raw GraphQL responses of the API collection (2.6 GB; regenerable with `make mining-api`)
 data/mining/raw/api/
+# Raw draft/ready timeline events (decision 7; regenerable with `make mining-ready`)
+data/mining/raw/ready_events/
 
 # RQ2 evidence cache (fetched through the API; regenerable)
 data/analysis/rq2/evidence/
