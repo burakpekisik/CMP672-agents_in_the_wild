@@ -6,13 +6,13 @@ created in the study window; the labels use the `gt_half` commit-share rule.
 
 ## Population
 
-- PRs in the input: 78823; APR/HPR before the eligibility filter: 67811
+- PRs in the input: 78823; APR/HPR before the eligibility filter: 67842
   in 440 repositories; **eligible repositories** (at least 3 APRs and
   3 HPRs): 424.
-- **Analysis set:** 22606 APRs and 44306 HPRs in 424 repositories.
+- **Analysis set:** 22578 APRs and 44363 HPRs in 424 repositories.
 - Largest APR contributor: `github/gh-aw` with 31.9% of the APRs of the analysis set.
-- APRs by agent: claude_code 10829, copilot 9060, multiple 1009, codex 880, cursor 626, amp 63, jules 46, paperclip 38, devin 22, opencode 10, generic 10, crush 7, qwen_coder 5, openhands 1.
-- Excluded rows by reason: kept 67811, EC1 4985, EC3 2753, EC2 2664, outside_window 561, open 46, review_assistant 3.
+- APRs by agent: claude_code 10834, copilot 9044, multiple 985, codex 885, cursor 625, amp 63, jules 47, paperclip 38, devin 23, generic 11, opencode 10, crush 7, qwen_coder 5, openhands 1.
+- Excluded rows by reason: kept 67842, EC1 4985, EC3 2710, EC2 2676, outside_window 561, open 46, review_assistant 3.
 
 ## Metrics (Table V)
 
@@ -22,19 +22,19 @@ magnitude labels of Romano et al.: negligible below 0.147, small below 0.33, med
 0.474). Holm correction over all 11 tested metrics;
 `*` marks p (Holm) below 0.05.
 
-| Metric | APR (n=22606) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=22578) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 63.8% | 62.5% | 12310 / 17104 | 0.028 * | OR=1.05 [1.01, 1.11] |
-| Last-commit CI pass rate (%) | 79.3% | 77.3% | 5078 / 5852 | <0.001 * | OR=1.12 [1.07, 1.17] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4383 / 4820 | <0.001 * | delta=-0.02 (negligible) |
+| First-commit CI pass rate (%) | 63.8% | 62.5% | 12302 / 17138 | 0.018 * | OR=1.06 [1.01, 1.11] |
+| Last-commit CI pass rate (%) | 79.2% | 77.3% | 5076 / 5856 | <0.001 * | OR=1.12 [1.07, 1.17] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4382 / 4822 | <0.001 * | delta=-0.02 (negligible) |
 | Overall merge rate (%) | 90.2% | 87.7% | 0 / 0 | <0.001 * | OR=1.28 [1.22, 1.35] |
-| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
+| Follow-up commits | 1.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.03 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.41 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.28 (small) |
-| Lines changed in review | 2.0 (0.0-186.0) | 0.0 (0.0-106.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
-| Build/CI edited in review (%) | 27.7% | 21.5% | 208 / 457 | <0.001 * | OR=1.39 [1.34, 1.45] |
+| Lines changed in review | 1.0 (0.0-148.0) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
+| Build/CI edited in review (%) | 24.7% | 19.4% | 196 / 438 | <0.001 * | OR=1.36 [1.31, 1.41] |
 | Review comments per PR | 1.0 (0.0-4.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.10 (negligible) |
-| Time to merge (hours) | 4.1 (0.8-44.9) | 23.0 (2.0-138.8) | 2224 / 5433 | <0.001 * | delta=-0.23 (small) |
+| Time to merge (hours) | 4.1 (0.7-44.7) | 23.1 (2.0-139.1) | 2218 / 5439 | <0.001 * | delta=-0.23 (small) |
 
 Restrictions: First-commit CI pass rate (%): PRs with a CI signal at the first commit; Last-commit CI pass rate (%): PRs with a CI signal at the last commit; Failed checks at last commit: PRs with at least one check at the last commit; Overall merge rate (%): all PRs; Follow-up commits: all PRs; Follow-up commits, agent-marked: all PRs; Follow-up commits, other: all PRs; Lines changed in review: all PRs; Build/CI edited in review (%): PRs whose follow-up paths are known; Review comments per PR: all PRs; Time to merge (hours): merged PRs only.
 
@@ -45,39 +45,39 @@ binomial logit, `lme4::glmer` (1.1.38). OR above 1 for `author_typeapr`
 means higher odds for APRs at equal covariates. Author-association levels with fewer than 30 model rows
 are collapsed into OTHER.
 
-**Model `merged`**: n=66464 PRs in 424 repositories
+**Model `merged`**: n=66490 PRs in 424 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 0.67.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 0.93 | 0.87-1.00 | 0.058 |
-| `change_categoryboth` | 1.04 | 0.97-1.11 | 0.322 |
-| `change_categoryci` | 1.10 | 1.02-1.19 | 0.019 |
-| `dependency_only` | 0.69 | 0.60-0.78 | <0.001 |
+| `author_typeapr` | 0.93 | 0.87-1.00 | 0.064 |
+| `change_categoryboth` | 1.03 | 0.96-1.11 | 0.345 |
+| `change_categoryci` | 1.10 | 1.02-1.19 | 0.020 |
+| `dependency_only` | 0.68 | 0.60-0.78 | <0.001 |
 | `log_initial_size` | 0.86 | 0.84-0.89 | <0.001 |
 | `author_associationCOLLABORATOR` | 1.74 | 1.58-1.92 | <0.001 |
 | `author_associationMEMBER` | 1.87 | 1.72-2.03 | <0.001 |
 | `author_associationNONE` | 0.04 | 0.04-0.05 | <0.001 |
-| `author_associationOWNER` | 3.10 | 2.13-4.53 | <0.001 |
+| `author_associationOWNER` | 3.13 | 2.14-4.57 | <0.001 |
 
-Complete cases: 448 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 451 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
-**Model `ci_last_pass`**: n=55581 PRs in 424 repositories
+**Model `ci_last_pass`**: n=55605 PRs in 424 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 1.97.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 1.19 | 1.12-1.26 | <0.001 |
-| `change_categoryboth` | 1.00 | 0.94-1.06 | 0.955 |
-| `change_categoryci` | 1.06 | 1.00-1.13 | 0.058 |
+| `author_typeapr` | 1.18 | 1.11-1.26 | <0.001 |
+| `change_categoryboth` | 1.00 | 0.94-1.06 | 0.980 |
+| `change_categoryci` | 1.06 | 1.00-1.13 | 0.057 |
 | `dependency_only` | 0.77 | 0.68-0.86 | <0.001 |
 | `log_initial_size` | 0.88 | 0.86-0.90 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.02 | 0.94-1.10 | 0.621 |
-| `author_associationMEMBER` | 1.04 | 0.98-1.11 | 0.189 |
+| `author_associationCOLLABORATOR` | 1.02 | 0.94-1.10 | 0.616 |
+| `author_associationMEMBER` | 1.05 | 0.98-1.12 | 0.184 |
 | `author_associationNONE` | 0.60 | 0.51-0.70 | <0.001 |
-| `author_associationOWNER` | 2.32 | 1.54-3.49 | <0.001 |
+| `author_associationOWNER` | 2.34 | 1.56-3.53 | <0.001 |
 
-Complete cases: 401 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 404 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
 
 ## Per agent (APR of the agent vs. all HPRs)
@@ -86,281 +86,281 @@ Groups with fewer than 30 APRs are descriptive only (no p-values).
 
 ### amp
 
-| Metric | APR (n=63) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=63) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 79.6% | 62.5% | 14 / 17104 | 0.103 | OR=2.34 [1.15, 5.25] |
-| Last-commit CI pass rate (%) | 93.1% | 77.3% | 5 / 5852 | 0.020 * | OR=3.96 [1.46, 15.06] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 5 / 4820 | 0.035 * | delta=-0.15 (small) |
+| First-commit CI pass rate (%) | 79.6% | 62.5% | 14 / 17138 | 0.103 | OR=2.34 [1.15, 5.25] |
+| Last-commit CI pass rate (%) | 93.1% | 77.3% | 5 / 5856 | 0.020 * | OR=3.96 [1.46, 15.04] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 5 / 4822 | 0.035 * | delta=-0.15 (small) |
 | Overall merge rate (%) | 90.5% | 87.7% | 0 / 0 | 1.000 | OR=1.33 [0.57, 3.77] |
-| Follow-up commits | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | 1.000 | delta=-0.04 (negligible) |
+| Follow-up commits | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | 1.000 | delta=-0.03 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.43 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.35 (medium) |
-| Lines changed in review | 0.0 (0.0-70.0) | 0.0 (0.0-106.0) | 0 / 0 | 1.000 | delta=-0.03 (negligible) |
-| Build/CI edited in review (%) | 22.2% | 21.5% | 0 / 457 | 1.000 | OR=1.04 [0.53, 1.92] |
-| Review comments per PR | 0.0 (0.0-2.0) | 0.0 (0.0-4.0) | 0 / 0 | 0.207 | delta=-0.13 (negligible) |
-| Time to merge (hours) | 1.8 (0.3-20.9) | 23.0 (2.0-138.8) | 6 / 5433 | <0.001 * | delta=-0.37 (medium) |
+| Lines changed in review | 0.0 (0.0-70.0) | 0.0 (0.0-91.0) | 0 / 0 | 1.000 | delta=-0.02 (negligible) |
+| Build/CI edited in review (%) | 22.2% | 19.4% | 0 / 438 | 1.000 | OR=1.18 [0.60, 2.18] |
+| Review comments per PR | 0.0 (0.0-2.0) | 0.0 (0.0-4.0) | 0 / 0 | 0.205 | delta=-0.13 (negligible) |
+| Time to merge (hours) | 1.8 (0.3-20.9) | 23.1 (2.0-139.1) | 6 / 5439 | <0.001 * | delta=-0.37 (medium) |
 
 ### claude_code
 
-| Metric | APR (n=10829) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=10834) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 63.4% | 62.5% | 4129 / 17104 | 0.167 | OR=1.04 [0.98, 1.10] |
-| Last-commit CI pass rate (%) | 81.0% | 77.3% | 1105 / 5852 | <0.001 * | OR=1.25 [1.18, 1.32] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 637 / 4820 | <0.001 * | delta=-0.04 (negligible) |
+| First-commit CI pass rate (%) | 63.5% | 62.5% | 4129 / 17138 | 0.139 | OR=1.04 [0.99, 1.10] |
+| Last-commit CI pass rate (%) | 81.0% | 77.3% | 1105 / 5856 | <0.001 * | OR=1.25 [1.18, 1.32] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 638 / 4822 | <0.001 * | delta=-0.04 (negligible) |
 | Overall merge rate (%) | 89.9% | 87.7% | 0 / 0 | <0.001 * | OR=1.24 [1.16, 1.33] |
-| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.43 (medium) |
+| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.08 (negligible) |
+| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.42 (medium) |
 | Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.23 (small) |
-| Lines changed in review | 6.0 (0.0-245.0) | 0.0 (0.0-106.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
-| Build/CI edited in review (%) | 28.0% | 21.5% | 164 / 457 | <0.001 * | OR=1.42 [1.35, 1.49] |
+| Lines changed in review | 5.0 (0.0-201.8) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
+| Build/CI edited in review (%) | 25.0% | 19.4% | 156 / 438 | <0.001 * | OR=1.38 [1.31, 1.45] |
 | Review comments per PR | 0.0 (0.0-4.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
-| Time to merge (hours) | 18.6 (1.5-107.1) | 23.0 (2.0-138.8) | 1097 / 5433 | <0.001 * | delta=-0.06 (negligible) |
+| Time to merge (hours) | 18.5 (1.5-106.8) | 23.1 (2.0-139.1) | 1096 / 5439 | <0.001 * | delta=-0.06 (negligible) |
 
 ### codex
 
-| Metric | APR (n=880) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=885) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 60.9% | 62.5% | 238 / 17104 | 1.000 | OR=0.93 [0.79, 1.10] |
-| Last-commit CI pass rate (%) | 82.3% | 77.3% | 91 / 5852 | 0.007 * | OR=1.36 [1.13, 1.65] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 38 / 4820 | <0.001 * | delta=-0.06 (negligible) |
-| Overall merge rate (%) | 90.0% | 87.7% | 0 / 0 | 0.298 | OR=1.26 [1.01, 1.59] |
+| First-commit CI pass rate (%) | 60.9% | 62.5% | 238 / 17138 | 1.000 | OR=0.93 [0.79, 1.10] |
+| Last-commit CI pass rate (%) | 82.4% | 77.3% | 91 / 5856 | 0.006 * | OR=1.37 [1.14, 1.66] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 38 / 4822 | <0.001 * | delta=-0.06 (negligible) |
+| Overall merge rate (%) | 90.1% | 87.7% | 0 / 0 | 0.228 | OR=1.27 [1.01, 1.60] |
 | Follow-up commits | 0.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | 1.000 | delta=-0.01 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
-| Follow-up commits, other | 0.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.329 | delta=-0.03 (negligible) |
-| Lines changed in review | 0.0 (0.0-184.5) | 0.0 (0.0-106.0) | 0 / 0 | 1.000 | delta=0.02 (negligible) |
-| Build/CI edited in review (%) | 23.7% | 21.5% | 3 / 457 | 0.625 | OR=1.13 [0.96, 1.33] |
+| Follow-up commits, other | 0.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.133 | delta=-0.04 (negligible) |
+| Lines changed in review | 0.0 (0.0-120.0) | 0.0 (0.0-91.0) | 0 / 0 | 1.000 | delta=0.00 (negligible) |
+| Build/CI edited in review (%) | 19.5% | 19.4% | 2 / 438 | 1.000 | OR=1.00 [0.84, 1.19] |
 | Review comments per PR | 0.0 (0.0-4.0) | 0.0 (0.0-4.0) | 0 / 0 | 1.000 | delta=0.01 (negligible) |
-| Time to merge (hours) | 6.2 (0.5-128.4) | 23.0 (2.0-138.8) | 88 / 5433 | <0.001 * | delta=-0.15 (negligible) |
+| Time to merge (hours) | 6.5 (0.5-131.9) | 23.1 (2.0-139.1) | 88 / 5439 | <0.001 * | delta=-0.14 (negligible) |
 
 ### copilot
 
-| Metric | APR (n=9060) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=9044) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 67.1% | 62.5% | 6978 / 17104 | <0.001 * | OR=1.22 [1.11, 1.34] |
-| Last-commit CI pass rate (%) | 74.9% | 77.3% | 3565 / 5852 | <0.001 * | OR=0.87 [0.82, 0.93] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 3439 / 4820 | <0.001 * | delta=0.03 (negligible) |
+| First-commit CI pass rate (%) | 67.4% | 62.5% | 6974 / 17138 | <0.001 * | OR=1.24 [1.13, 1.37] |
+| Last-commit CI pass rate (%) | 74.8% | 77.3% | 3566 / 5856 | <0.001 * | OR=0.87 [0.82, 0.93] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 3440 / 4822 | <0.001 * | delta=0.03 (negligible) |
 | Overall merge rate (%) | 91.7% | 87.7% | 0 / 0 | <0.001 * | OR=1.54 [1.42, 1.67] |
 | Follow-up commits | 0.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.07 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.40 (medium) |
+| Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.39 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.38 (medium) |
-| Lines changed in review | 0.0 (0.0-92.0) | 0.0 (0.0-106.0) | 0 / 0 | <0.001 * | delta=-0.04 (negligible) |
-| Build/CI edited in review (%) | 25.9% | 21.5% | 17 / 457 | <0.001 * | OR=1.27 [1.21, 1.34] |
+| Lines changed in review | 0.0 (0.0-74.0) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=-0.04 (negligible) |
+| Build/CI edited in review (%) | 23.6% | 19.4% | 14 / 438 | <0.001 * | OR=1.28 [1.21, 1.35] |
 | Review comments per PR | 2.0 (0.0-4.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.17 (small) |
-| Time to merge (hours) | 1.5 (0.5-5.9) | 23.0 (2.0-138.8) | 754 / 5433 | <0.001 * | delta=-0.46 (medium) |
+| Time to merge (hours) | 1.5 (0.5-5.9) | 23.1 (2.0-139.1) | 752 / 5439 | <0.001 * | delta=-0.46 (medium) |
 
 ### crush (descriptive only)
 
-| Metric | APR (n=7) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=7) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 66.7% | 62.5% | 4 / 17104 | NOT AVAILABLE | OR=1.20 [0.06, 70.75] |
-| Last-commit CI pass rate (%) | 85.7% | 77.3% | 0 / 5852 | NOT AVAILABLE | OR=1.76 [0.21, 80.93] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | NOT AVAILABLE | delta=-0.09 (negligible) |
+| First-commit CI pass rate (%) | 66.7% | 62.5% | 4 / 17138 | NOT AVAILABLE | OR=1.20 [0.06, 70.72] |
+| Last-commit CI pass rate (%) | 85.7% | 77.3% | 0 / 5856 | NOT AVAILABLE | OR=1.76 [0.21, 80.87] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | NOT AVAILABLE | delta=-0.09 (negligible) |
 | Overall merge rate (%) | 42.9% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=0.10 [0.02, 0.62] |
-| Follow-up commits | 1.0 (0.5-2.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.19 (small) |
+| Follow-up commits | 1.0 (0.5-1.5) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.16 (small) |
 | Follow-up commits, agent-marked | 0.0 (0.0-0.5) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.29 (small) |
 | Follow-up commits, other | 0.0 (0.0-1.5) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.04 (negligible) |
-| Lines changed in review | 136.0 (19.5-699.5) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=0.34 (medium) |
-| Build/CI edited in review (%) | 14.3% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=0.61 [0.01, 5.01] |
+| Lines changed in review | 39.0 (3.5-357.0) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=0.27 (small) |
+| Build/CI edited in review (%) | 0.0% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=0.00 [0.00, 2.88] |
 | Review comments per PR | 0.0 (0.0-0.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=-0.25 (small) |
-| Time to merge (hours) | 46.3 (32.7-115.6) | 23.0 (2.0-138.8) | 4 / 5433 | NOT AVAILABLE | delta=0.24 (small) |
+| Time to merge (hours) | 46.3 (32.7-115.6) | 23.1 (2.0-139.1) | 4 / 5439 | NOT AVAILABLE | delta=0.23 (small) |
 
 ### cursor
 
-| Metric | APR (n=626) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=625) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 61.4% | 62.5% | 227 / 17104 | 0.677 | OR=0.95 [0.78, 1.18] |
-| Last-commit CI pass rate (%) | 85.4% | 77.3% | 31 / 5852 | <0.001 * | OR=1.71 [1.36, 2.18] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 18 / 4820 | <0.001 * | delta=-0.08 (negligible) |
-| Overall merge rate (%) | 81.9% | 87.7% | 0 / 0 | <0.001 * | OR=0.63 [0.52, 0.79] |
-| Follow-up commits | 1.0 (0.0-3.8) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.12 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.47 (medium) |
+| First-commit CI pass rate (%) | 61.6% | 62.5% | 227 / 17138 | 0.715 | OR=0.96 [0.78, 1.18] |
+| Last-commit CI pass rate (%) | 85.5% | 77.3% | 31 / 5856 | <0.001 * | OR=1.73 [1.37, 2.20] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 18 / 4822 | <0.001 * | delta=-0.08 (negligible) |
+| Overall merge rate (%) | 82.1% | 87.7% | 0 / 0 | <0.001 * | OR=0.64 [0.52, 0.79] |
+| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
+| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.46 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.26 (small) |
-| Lines changed in review | 8.0 (0.0-435.8) | 0.0 (0.0-106.0) | 0 / 0 | <0.001 * | delta=0.13 (negligible) |
-| Build/CI edited in review (%) | 32.9% | 21.5% | 9 / 457 | <0.001 * | OR=1.79 [1.50, 2.12] |
+| Lines changed in review | 7.0 (0.0-306.0) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=0.12 (negligible) |
+| Build/CI edited in review (%) | 27.8% | 19.4% | 9 / 438 | <0.001 * | OR=1.59 [1.32, 1.91] |
 | Review comments per PR | 0.0 (0.0-5.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.08 (negligible) |
-| Time to merge (hours) | 25.1 (3.2-193.4) | 23.0 (2.0-138.8) | 113 / 5433 | 0.036 * | delta=0.06 (negligible) |
+| Time to merge (hours) | 25.1 (3.2-193.4) | 23.1 (2.0-139.1) | 112 / 5439 | 0.040 * | delta=0.06 (negligible) |
 
 ### devin (descriptive only)
 
-| Metric | APR (n=22) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=23) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 75.0% | 62.5% | 6 / 17104 | NOT AVAILABLE | OR=1.80 [0.54, 7.65] |
-| Last-commit CI pass rate (%) | 77.3% | 77.3% | 0 / 5852 | NOT AVAILABLE | OR=1.00 [0.35, 3.46] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | NOT AVAILABLE | delta=-0.01 (negligible) |
-| Overall merge rate (%) | 81.8% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=0.63 [0.21, 2.56] |
-| Follow-up commits | 0.0 (0.0-2.8) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.01 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.18 (small) |
-| Follow-up commits, other | 0.0 (0.0-1.8) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.07 (negligible) |
-| Lines changed in review | 0.0 (0.0-280.8) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=0.06 (negligible) |
-| Build/CI edited in review (%) | 27.3% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=1.37 [0.44, 3.68] |
-| Review comments per PR | 0.0 (0.0-1.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=-0.16 (small) |
-| Time to merge (hours) | 68.7 (8.0-219.0) | 23.0 (2.0-138.8) | 4 / 5433 | NOT AVAILABLE | delta=0.18 (small) |
+| First-commit CI pass rate (%) | 75.0% | 62.5% | 7 / 17138 | NOT AVAILABLE | OR=1.80 [0.54, 7.65] |
+| Last-commit CI pass rate (%) | 78.3% | 77.3% | 0 / 5856 | NOT AVAILABLE | OR=1.05 [0.38, 3.64] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | NOT AVAILABLE | delta=-0.02 (negligible) |
+| Overall merge rate (%) | 82.6% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=0.66 [0.22, 2.68] |
+| Follow-up commits | 0.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.07 (negligible) |
+| Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.17 (small) |
+| Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.13 (negligible) |
+| Lines changed in review | 0.0 (0.0-101.0) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=-0.08 (negligible) |
+| Build/CI edited in review (%) | 8.7% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=0.39 [0.04, 1.61] |
+| Review comments per PR | 0.0 (0.0-1.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=-0.14 (negligible) |
+| Time to merge (hours) | 70.2 (9.4-229.0) | 23.1 (2.0-139.1) | 4 / 5439 | NOT AVAILABLE | delta=0.22 (small) |
 
 ### generic (descriptive only)
 
-| Metric | APR (n=10) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=11) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 42.9% | 62.5% | 3 / 17104 | NOT AVAILABLE | OR=0.45 [0.07, 2.66] |
-| Last-commit CI pass rate (%) | 90.0% | 77.3% | 0 / 5852 | NOT AVAILABLE | OR=2.64 [0.37, 115.68] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | NOT AVAILABLE | delta=-0.12 (negligible) |
+| First-commit CI pass rate (%) | 42.9% | 62.5% | 4 / 17138 | NOT AVAILABLE | OR=0.45 [0.07, 2.66] |
+| Last-commit CI pass rate (%) | 90.9% | 77.3% | 0 / 5856 | NOT AVAILABLE | OR=2.93 [0.42, 127.17] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | NOT AVAILABLE | delta=-0.13 (negligible) |
 | Overall merge rate (%) | 100.0% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Follow-up commits | 3.0 (2.2-6.2) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.53 (large) |
+| Follow-up commits | 3.0 (2.0-5.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.52 (large) |
 | Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.00 (negligible) |
-| Follow-up commits, other | 3.0 (2.2-6.2) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.53 (large) |
-| Lines changed in review | 448.0 (88.5-887.0) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=0.54 (large) |
-| Build/CI edited in review (%) | 10.0% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=0.41 [0.01, 2.92] |
-| Review comments per PR | 2.5 (0.0-6.2) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=0.22 (small) |
-| Time to merge (hours) | 141.1 (49.9-298.4) | 23.0 (2.0-138.8) | 0 / 5433 | NOT AVAILABLE | delta=0.45 (medium) |
+| Follow-up commits, other | 3.0 (2.0-5.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.52 (large) |
+| Lines changed in review | 256.0 (25.5-670.5) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=0.50 (large) |
+| Build/CI edited in review (%) | 9.1% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=0.41 [0.01, 2.91] |
+| Review comments per PR | 2.0 (0.0-5.5) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=0.16 (small) |
+| Time to merge (hours) | 165.4 (50.8-383.8) | 23.1 (2.0-139.1) | 0 / 5439 | NOT AVAILABLE | delta=0.50 (large) |
 
 ### jules
 
-| Metric | APR (n=46) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=47) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 50.0% | 62.5% | 10 / 17104 | 0.872 | OR=0.60 [0.29, 1.22] |
-| Last-commit CI pass rate (%) | 86.0% | 77.3% | 3 / 5852 | 1.000 | OR=1.81 [0.76, 5.24] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 3 / 4820 | 1.000 | delta=-0.08 (negligible) |
-| Overall merge rate (%) | 63.0% | 87.7% | 0 / 0 | <0.001 * | OR=0.24 [0.13, 0.46] |
-| Follow-up commits | 0.0 (0.0-1.8) | 0.0 (0.0-2.0) | 0 / 0 | 1.000 | delta=-0.09 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.33 (small) |
-| Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.006 * | delta=-0.27 (small) |
-| Lines changed in review | 0.0 (0.0-14.2) | 0.0 (0.0-106.0) | 0 / 0 | 1.000 | delta=-0.11 (negligible) |
-| Build/CI edited in review (%) | 23.9% | 21.5% | 0 / 457 | 1.000 | OR=1.15 [0.52, 2.31] |
-| Review comments per PR | 0.0 (0.0-0.8) | 0.0 (0.0-4.0) | 0 / 0 | 0.175 | delta=-0.18 (small) |
-| Time to merge (hours) | 15.6 (1.5-101.2) | 23.0 (2.0-138.8) | 17 / 5433 | 1.000 | delta=-0.03 (negligible) |
+| First-commit CI pass rate (%) | 51.4% | 62.5% | 10 / 17138 | 0.926 | OR=0.63 [0.31, 1.28] |
+| Last-commit CI pass rate (%) | 86.4% | 77.3% | 3 / 5856 | 0.926 | OR=1.86 [0.78, 5.37] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 3 / 4822 | 0.926 | delta=-0.08 (negligible) |
+| Overall merge rate (%) | 63.8% | 87.7% | 0 / 0 | <0.001 * | OR=0.25 [0.13, 0.48] |
+| Follow-up commits | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.926 | delta=-0.11 (negligible) |
+| Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.32 (small) |
+| Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.30 (small) |
+| Lines changed in review | 0.0 (0.0-9.0) | 0.0 (0.0-91.0) | 0 / 0 | 0.628 | delta=-0.13 (negligible) |
+| Build/CI edited in review (%) | 19.1% | 19.4% | 0 / 438 | 1.000 | OR=0.98 [0.42, 2.07] |
+| Review comments per PR | 0.0 (0.0-0.5) | 0.0 (0.0-4.0) | 0 / 0 | 0.134 | delta=-0.18 (small) |
+| Time to merge (hours) | 16.8 (1.5-101.1) | 23.1 (2.0-139.1) | 17 / 5439 | 1.000 | delta=-0.02 (negligible) |
 
 ### multiple
 
-| Metric | APR (n=1009) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=985) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 55.1% | 62.5% | 686 / 17104 | 0.031 * | OR=0.74 [0.59, 0.92] |
-| Last-commit CI pass rate (%) | 78.0% | 77.3% | 273 / 5852 | 0.996 | OR=1.04 [0.87, 1.25] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 242 / 4820 | 0.996 | delta=-0.01 (negligible) |
-| Overall merge rate (%) | 86.7% | 87.7% | 0 / 0 | 0.996 | OR=0.91 [0.76, 1.11] |
+| First-commit CI pass rate (%) | 53.4% | 62.5% | 680 / 17138 | 0.005 * | OR=0.69 [0.55, 0.87] |
+| Last-commit CI pass rate (%) | 77.5% | 77.3% | 270 / 5856 | 1.000 | OR=1.01 [0.84, 1.21] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 239 / 4822 | 1.000 | delta=-0.01 (negligible) |
+| Overall merge rate (%) | 86.6% | 87.7% | 0 / 0 | 0.841 | OR=0.90 [0.75, 1.10] |
 | Follow-up commits | 2.0 (1.0-5.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.37 (medium) |
 | Follow-up commits, agent-marked | 2.0 (0.0-4.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.73 (large) |
 | Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.18 (small) |
-| Lines changed in review | 128.0 (6.0-774.0) | 0.0 (0.0-106.0) | 0 / 0 | <0.001 * | delta=0.39 (medium) |
-| Build/CI edited in review (%) | 40.7% | 21.5% | 15 / 457 | <0.001 * | OR=2.51 [2.20, 2.86] |
-| Review comments per PR | 4.0 (0.0-9.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.35 (medium) |
-| Time to merge (hours) | 5.9 (1.6-48.7) | 23.0 (2.0-138.8) | 134 / 5433 | <0.001 * | delta=-0.15 (negligible) |
+| Lines changed in review | 109.0 (5.0-560.0) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=0.38 (medium) |
+| Build/CI edited in review (%) | 35.9% | 19.4% | 15 / 438 | <0.001 * | OR=2.32 [2.02, 2.65] |
+| Review comments per PR | 4.0 (1.0-9.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.36 (medium) |
+| Time to merge (hours) | 5.3 (1.6-46.7) | 23.1 (2.0-139.1) | 132 / 5439 | <0.001 * | delta=-0.16 (small) |
 
 ### opencode (descriptive only)
 
-| Metric | APR (n=10) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=10) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 44.4% | 62.5% | 1 / 17104 | NOT AVAILABLE | OR=0.48 [0.10, 2.23] |
-| Last-commit CI pass rate (%) | 88.9% | 77.3% | 1 / 5852 | NOT AVAILABLE | OR=2.35 [0.31, 104.10] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 1 / 4820 | NOT AVAILABLE | delta=-0.11 (negligible) |
+| First-commit CI pass rate (%) | 44.4% | 62.5% | 1 / 17138 | NOT AVAILABLE | OR=0.48 [0.10, 2.23] |
+| Last-commit CI pass rate (%) | 88.9% | 77.3% | 1 / 5856 | NOT AVAILABLE | OR=2.34 [0.31, 104.02] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 1 / 4822 | NOT AVAILABLE | delta=-0.11 (negligible) |
 | Overall merge rate (%) | 100.0% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Follow-up commits | 1.0 (0.0-1.8) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.04 (negligible) |
+| Follow-up commits | 1.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.02 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.20 (small) |
 | Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.12 (negligible) |
-| Lines changed in review | 2.0 (0.0-10.5) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=-0.03 (negligible) |
-| Build/CI edited in review (%) | 30.0% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=1.56 [0.26, 6.85] |
+| Lines changed in review | 2.0 (0.0-9.5) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=-0.03 (negligible) |
+| Build/CI edited in review (%) | 20.0% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=1.04 [0.11, 5.19] |
 | Review comments per PR | 0.0 (0.0-0.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=-0.37 (medium) |
-| Time to merge (hours) | 14.4 (0.6-56.8) | 23.0 (2.0-138.8) | 0 / 5433 | NOT AVAILABLE | delta=-0.27 (small) |
+| Time to merge (hours) | 14.4 (0.6-56.8) | 23.1 (2.0-139.1) | 0 / 5439 | NOT AVAILABLE | delta=-0.27 (small) |
 
 ### openhands (descriptive only)
 
-| Metric | APR (n=1) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=1) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | NOT AVAILABLE | 62.5% | 1 / 17104 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Last-commit CI pass rate (%) | 100.0% | 77.3% | 0 / 5852 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | NOT AVAILABLE | delta=-0.22 (small) |
+| First-commit CI pass rate (%) | NOT AVAILABLE | 62.5% | 1 / 17138 | NOT AVAILABLE | OR=NOT AVAILABLE |
+| Last-commit CI pass rate (%) | 100.0% | 77.3% | 0 / 5856 | NOT AVAILABLE | OR=NOT AVAILABLE |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | NOT AVAILABLE | delta=-0.22 (small) |
 | Overall merge rate (%) | 0.0% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=0.00 [0.00, 5.45] |
 | Follow-up commits | 4.0 (4.0-4.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=0.69 (large) |
 | Follow-up commits, agent-marked | 4.0 (4.0-4.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=1.00 (large) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.48 (large) |
-| Lines changed in review | 34.0 (34.0-34.0) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=0.35 (medium) |
-| Build/CI edited in review (%) | 100.0% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=NOT AVAILABLE |
+| Lines changed in review | 34.0 (34.0-34.0) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=0.36 (medium) |
+| Build/CI edited in review (%) | 100.0% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=NOT AVAILABLE |
 | Review comments per PR | 10.0 (10.0-10.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=0.77 (large) |
-| Time to merge (hours) | NOT AVAILABLE | 23.0 (2.0-138.8) | 1 / 5433 | NOT AVAILABLE | delta=NOT AVAILABLE |
+| Time to merge (hours) | NOT AVAILABLE | 23.1 (2.0-139.1) | 1 / 5439 | NOT AVAILABLE | delta=NOT AVAILABLE |
 
 ### paperclip
 
-| Metric | APR (n=38) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=38) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 86.2% | 62.5% | 9 / 17104 | 0.048 * | OR=3.75 [1.29, 14.82] |
-| Last-commit CI pass rate (%) | 100.0% | 77.3% | 0 / 5852 | 0.001 * | OR=NOT AVAILABLE |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | 0.012 * | delta=-0.22 (small) |
-| Overall merge rate (%) | 84.2% | 87.7% | 0 / 0 | 0.998 | OR=0.75 [0.31, 2.18] |
-| Follow-up commits | 1.0 (0.0-2.8) | 0.0 (0.0-2.0) | 0 / 0 | 0.998 | delta=0.11 (negligible) |
+| First-commit CI pass rate (%) | 86.2% | 62.5% | 9 / 17138 | 0.042 * | OR=3.75 [1.29, 14.81] |
+| Last-commit CI pass rate (%) | 100.0% | 77.3% | 0 / 5856 | 0.001 * | OR=NOT AVAILABLE |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | 0.012 * | delta=-0.22 (small) |
+| Overall merge rate (%) | 84.2% | 87.7% | 0 / 0 | 0.823 | OR=0.75 [0.31, 2.18] |
+| Follow-up commits | 1.0 (0.0-2.8) | 0.0 (0.0-2.0) | 0 / 0 | 0.823 | delta=0.11 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.45 (medium) |
-| Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.025 * | delta=-0.26 (small) |
-| Lines changed in review | 11.5 (0.0-187.2) | 0.0 (0.0-106.0) | 0 / 0 | 0.998 | delta=0.11 (negligible) |
-| Build/CI edited in review (%) | 39.5% | 21.5% | 0 / 457 | 0.094 | OR=2.38 [1.15, 4.76] |
-| Review comments per PR | 0.5 (0.0-5.5) | 0.0 (0.0-4.0) | 0 / 0 | 0.998 | delta=0.09 (negligible) |
-| Time to merge (hours) | 15.8 (4.8-27.2) | 23.0 (2.0-138.8) | 6 / 5433 | 0.998 | delta=-0.13 (negligible) |
+| Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | 0.030 * | delta=-0.25 (small) |
+| Lines changed in review | 11.5 (0.0-187.2) | 0.0 (0.0-91.0) | 0 / 0 | 0.823 | delta=0.12 (negligible) |
+| Build/CI edited in review (%) | 39.5% | 19.4% | 0 / 438 | 0.030 * | OR=2.70 [1.31, 5.41] |
+| Review comments per PR | 0.5 (0.0-5.5) | 0.0 (0.0-4.0) | 0 / 0 | 0.823 | delta=0.09 (negligible) |
+| Time to merge (hours) | 15.8 (4.8-27.2) | 23.1 (2.0-139.1) | 6 / 5439 | 0.823 | delta=-0.13 (negligible) |
 
 ### qwen_coder (descriptive only)
 
-| Metric | APR (n=5) | HPR (n=44306) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=5) | HPR (n=44363) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 100.0% | 62.5% | 4 / 17104 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Last-commit CI pass rate (%) | 100.0% | 77.3% | 4 / 5852 | NOT AVAILABLE | OR=NOT AVAILABLE |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4820 | NOT AVAILABLE | delta=-0.22 (small) |
+| First-commit CI pass rate (%) | 100.0% | 62.5% | 4 / 17138 | NOT AVAILABLE | OR=NOT AVAILABLE |
+| Last-commit CI pass rate (%) | 100.0% | 77.3% | 4 / 5856 | NOT AVAILABLE | OR=NOT AVAILABLE |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 4822 | NOT AVAILABLE | delta=-0.22 (small) |
 | Overall merge rate (%) | 100.0% | 87.7% | 0 / 0 | NOT AVAILABLE | OR=NOT AVAILABLE |
 | Follow-up commits | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.48 (large) |
 | Follow-up commits, agent-marked | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 0 / 0 | NOT AVAILABLE | delta=0.00 (negligible) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | NOT AVAILABLE | delta=-0.48 (large) |
-| Lines changed in review | 0.0 (0.0-0.0) | 0.0 (0.0-106.0) | 0 / 0 | NOT AVAILABLE | delta=-0.48 (large) |
-| Build/CI edited in review (%) | 0.0% | 21.5% | 0 / 457 | NOT AVAILABLE | OR=0.00 [0.00, 3.98] |
+| Lines changed in review | 0.0 (0.0-0.0) | 0.0 (0.0-91.0) | 0 / 0 | NOT AVAILABLE | delta=-0.48 (large) |
+| Build/CI edited in review (%) | 0.0% | 19.4% | 0 / 438 | NOT AVAILABLE | OR=0.00 [0.00, 4.52] |
 | Review comments per PR | 0.0 (0.0-0.0) | 0.0 (0.0-4.0) | 0 / 0 | NOT AVAILABLE | delta=-0.43 (medium) |
-| Time to merge (hours) | 3.0 (0.0-25.2) | 23.0 (2.0-138.8) | 0 / 5433 | NOT AVAILABLE | delta=-0.45 (medium) |
+| Time to merge (hours) | 3.0 (0.0-25.2) | 23.1 (2.0-139.1) | 0 / 5439 | NOT AVAILABLE | delta=-0.45 (medium) |
 
 ## Per change category (APR vs. HPR within the category)
 
 ### build
 
-| Metric | APR (n=5994) | HPR (n=20580) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=5989) | HPR (n=20588) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 65.7% | 66.1% | 2545 / 7890 | 0.612 | OR=0.98 [0.90, 1.06] |
-| Last-commit CI pass rate (%) | 80.4% | 77.6% | 794 / 3173 | <0.001 * | OR=1.18 [1.09, 1.28] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 575 / 2717 | <0.001 * | delta=-0.03 (negligible) |
+| First-commit CI pass rate (%) | 65.8% | 66.2% | 2544 / 7896 | 0.685 | OR=0.98 [0.91, 1.07] |
+| Last-commit CI pass rate (%) | 80.3% | 77.6% | 792 / 3175 | <0.001 * | OR=1.18 [1.09, 1.27] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 573 / 2719 | <0.001 * | delta=-0.03 (negligible) |
 | Overall merge rate (%) | 88.1% | 86.2% | 0 / 0 | <0.001 * | OR=1.19 [1.09, 1.30] |
-| Follow-up commits | 1.0 (0.0-2.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
+| Follow-up commits | 0.0 (0.0-2.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.37 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=-0.17 (small) |
-| Lines changed in review | 0.5 (0.0-173.0) | 0.0 (0.0-49.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
-| Build/CI edited in review (%) | 24.1% | 19.4% | 51 / 113 | <0.001 * | OR=1.31 [1.23, 1.41] |
+| Lines changed in review | 0.0 (0.0-151.0) | 0.0 (0.0-45.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
+| Build/CI edited in review (%) | 22.3% | 18.5% | 51 / 112 | <0.001 * | OR=1.27 [1.18, 1.36] |
 | Review comments per PR | 0.0 (0.0-4.0) | 0.0 (0.0-3.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
-| Time to merge (hours) | 15.3 (1.3-75.5) | 17.5 (1.6-80.2) | 714 / 2850 | 0.002 * | delta=-0.03 (negligible) |
+| Time to merge (hours) | 15.2 (1.3-75.4) | 17.5 (1.6-80.3) | 712 / 2850 | 0.002 * | delta=-0.03 (negligible) |
 
 ### ci
 
-| Metric | APR (n=11191) | HPR (n=10419) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=11185) | HPR (n=10423) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 67.9% | 65.6% | 7223 / 3299 | 0.015 * | OR=1.11 [1.02, 1.20] |
+| First-commit CI pass rate (%) | 67.9% | 65.6% | 7219 / 3302 | 0.016 * | OR=1.11 [1.02, 1.20] |
 | Last-commit CI pass rate (%) | 78.5% | 75.7% | 3673 / 1363 | <0.001 * | OR=1.17 [1.09, 1.26] |
 | Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 3380 / 1094 | <0.001 * | delta=-0.02 (negligible) |
-| Overall merge rate (%) | 92.1% | 90.7% | 0 / 0 | <0.001 * | OR=1.21 [1.10, 1.33] |
-| Follow-up commits | 0.0 (0.0-1.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
+| Overall merge rate (%) | 92.1% | 90.7% | 0 / 0 | <0.001 * | OR=1.21 [1.09, 1.33] |
+| Follow-up commits | 0.0 (0.0-1.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-1.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.36 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-1.0) | 0 / 0 | <0.001 * | delta=-0.26 (small) |
-| Lines changed in review | 0.0 (0.0-62.0) | 0.0 (0.0-17.0) | 0 / 0 | <0.001 * | delta=0.07 (negligible) |
-| Build/CI edited in review (%) | 25.7% | 22.3% | 34 / 60 | <0.001 * | OR=1.20 [1.13, 1.28] |
+| Lines changed in review | 0.0 (0.0-54.0) | 0.0 (0.0-16.5) | 0 / 0 | <0.001 * | delta=0.06 (negligible) |
+| Build/CI edited in review (%) | 24.2% | 21.7% | 34 / 60 | <0.001 * | OR=1.15 [1.08, 1.23] |
 | Review comments per PR | 1.0 (0.0-4.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.22 (small) |
 | Time to merge (hours) | 1.4 (0.4-5.8) | 4.0 (0.6-31.2) | 881 / 974 | <0.001 * | delta=-0.22 (small) |
 
 ### both
 
-| Metric | APR (n=5421) | HPR (n=13307) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=5404) | HPR (n=13352) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 55.8% | 53.3% | 2542 / 5915 | 0.104 | OR=1.10 [1.01, 1.21] |
-| Last-commit CI pass rate (%) | 79.3% | 78.2% | 611 / 1316 | 0.202 | OR=1.07 [0.99, 1.16] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 428 / 1009 | 0.104 | delta=-0.01 (negligible) |
-| Overall merge rate (%) | 88.4% | 87.9% | 0 / 0 | 0.358 | OR=1.05 [0.95, 1.16] |
-| Follow-up commits | 2.0 (0.0-6.0) | 2.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
-| Follow-up commits, agent-marked | 1.0 (0.0-4.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.57 (large) |
-| Follow-up commits, other | 0.0 (0.0-1.0) | 2.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=-0.34 (medium) |
-| Lines changed in review | 96.0 (0.0-1050.0) | 36.0 (0.0-409.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
-| Build/CI edited in review (%) | 35.9% | 24.2% | 123 / 284 | <0.001 * | OR=1.75 [1.64, 1.88] |
+| First-commit CI pass rate (%) | 56.0% | 53.4% | 2539 / 5940 | 0.069 | OR=1.11 [1.02, 1.21] |
+| Last-commit CI pass rate (%) | 79.3% | 78.2% | 611 / 1318 | 0.258 | OR=1.07 [0.98, 1.16] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 429 / 1009 | 0.138 | delta=-0.01 (negligible) |
+| Overall merge rate (%) | 88.4% | 87.9% | 0 / 0 | 0.320 | OR=1.05 [0.95, 1.16] |
+| Follow-up commits | 2.0 (0.0-6.0) | 1.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.08 (negligible) |
+| Follow-up commits, agent-marked | 1.0 (0.0-4.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.56 (large) |
+| Follow-up commits, other | 0.0 (0.0-1.0) | 1.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=-0.34 (medium) |
+| Lines changed in review | 69.0 (0.0-585.2) | 28.0 (0.0-284.0) | 0 / 0 | <0.001 * | delta=0.10 (negligible) |
+| Build/CI edited in review (%) | 28.5% | 19.1% | 111 / 266 | <0.001 * | OR=1.69 [1.56, 1.82] |
 | Review comments per PR | 2.0 (0.0-8.0) | 2.0 (0.0-7.0) | 0 / 0 | <0.001 * | delta=0.07 (negligible) |
-| Time to merge (hours) | 61.7 (7.4-264.0) | 128.6 (24.6-394.4) | 629 / 1609 | <0.001 * | delta=-0.17 (small) |
+| Time to merge (hours) | 61.3 (7.3-263.9) | 129.5 (24.7-397.5) | 625 / 1615 | <0.001 * | delta=-0.17 (small) |
 
 ## Sensitivity analyses
 
-### (a) Strict humans: 25885 HPRs removed
+### (a) Strict humans: 25869 HPRs removed
 
 Definition: True for rows that are APRs or HPRs whose author has no agent trace in the repository.
 
@@ -369,155 +369,155 @@ Agent trace (only data available: the collected candidate PRs of the repository)
 ge_half) or whose body carries an agent footer; or the HPR itself carries an agent footer or is apr under
 ge_half. Authors without a login are kept. Commit-level traces of other PRs are not available per author.
 
-| Metric | APR (n=22606) | HPR (n=18421) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=22578) | HPR (n=18494) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 63.8% | 64.9% | 12310 / 6892 | 0.093 | OR=0.95 [0.90, 1.00] |
-| Last-commit CI pass rate (%) | 79.3% | 78.3% | 5078 / 2383 | 0.088 | OR=1.06 [1.01, 1.12] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4383 / 1951 | 0.093 | delta=-0.01 (negligible) |
+| First-commit CI pass rate (%) | 63.8% | 64.9% | 12302 / 6922 | 0.116 | OR=0.96 [0.90, 1.01] |
+| Last-commit CI pass rate (%) | 79.2% | 78.2% | 5076 / 2392 | 0.075 | OR=1.06 [1.01, 1.12] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4382 / 1959 | 0.082 | delta=-0.01 (negligible) |
 | Overall merge rate (%) | 90.2% | 84.1% | 0 / 0 | <0.001 * | OR=1.74 [1.64, 1.85] |
-| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
+| Follow-up commits | 1.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.41 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.27 (small) |
-| Lines changed in review | 2.0 (0.0-186.0) | 0.0 (0.0-96.0) | 0 / 0 | <0.001 * | delta=0.06 (negligible) |
-| Build/CI edited in review (%) | 27.7% | 20.7% | 208 / 151 | <0.001 * | OR=1.46 [1.40, 1.53] |
+| Lines changed in review | 1.0 (0.0-148.0) | 0.0 (0.0-82.0) | 0 / 0 | <0.001 * | delta=0.06 (negligible) |
+| Build/CI edited in review (%) | 24.7% | 18.4% | 196 / 140 | <0.001 * | OR=1.46 [1.39, 1.53] |
 | Review comments per PR | 1.0 (0.0-4.0) | 0.0 (0.0-3.0) | 0 / 0 | <0.001 * | delta=0.12 (negligible) |
-| Time to merge (hours) | 4.1 (0.8-44.9) | 41.1 (3.7-191.9) | 2224 / 2938 | <0.001 * | delta=-0.33 (small) |
+| Time to merge (hours) | 4.1 (0.7-44.7) | 41.5 (3.7-192.2) | 2218 / 2949 | <0.001 * | delta=-0.33 (small) |
 
-**Model `merged`**: n=40716 PRs in 424 repositories
-- converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 0.68.
+**Model `merged`**: n=40762 PRs in 424 repositories
+- converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 0.67.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 1.08 | 0.98-1.18 | 0.115 |
-| `change_categoryboth` | 1.04 | 0.95-1.14 | 0.357 |
-| `change_categoryci` | 1.10 | 1.00-1.22 | 0.061 |
-| `dependency_only` | 0.92 | 0.76-1.11 | 0.365 |
-| `log_initial_size` | 0.81 | 0.79-0.84 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.41 | 1.23-1.62 | <0.001 |
-| `author_associationMEMBER` | 1.87 | 1.67-2.09 | <0.001 |
+| `author_typeapr` | 1.08 | 0.98-1.18 | 0.112 |
+| `change_categoryboth` | 1.04 | 0.95-1.14 | 0.365 |
+| `change_categoryci` | 1.10 | 0.99-1.22 | 0.066 |
+| `dependency_only` | 0.92 | 0.76-1.11 | 0.362 |
+| `log_initial_size` | 0.82 | 0.79-0.84 | <0.001 |
+| `author_associationCOLLABORATOR` | 1.39 | 1.21-1.59 | <0.001 |
+| `author_associationMEMBER` | 1.86 | 1.66-2.08 | <0.001 |
 | `author_associationNONE` | 0.04 | 0.03-0.05 | <0.001 |
-| `author_associationOWNER` | 3.33 | 2.04-5.42 | <0.001 |
+| `author_associationOWNER` | 3.32 | 2.04-5.41 | <0.001 |
 
-Complete cases: 311 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 310 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
-**Model `ci_last_pass`**: n=33284 PRs in 424 repositories
+**Model `ci_last_pass`**: n=33323 PRs in 424 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 1.79.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
 | `author_typeapr` | 1.10 | 1.01-1.20 | 0.025 |
-| `change_categoryboth` | 0.99 | 0.91-1.07 | 0.756 |
-| `change_categoryci` | 0.98 | 0.90-1.07 | 0.672 |
-| `dependency_only` | 0.85 | 0.72-1.01 | 0.065 |
+| `change_categoryboth` | 0.98 | 0.91-1.06 | 0.660 |
+| `change_categoryci` | 0.98 | 0.90-1.07 | 0.650 |
+| `dependency_only` | 0.85 | 0.72-1.01 | 0.060 |
 | `log_initial_size` | 0.88 | 0.85-0.91 | <0.001 |
-| `author_associationCOLLABORATOR` | 0.91 | 0.81-1.02 | 0.104 |
-| `author_associationMEMBER` | 1.09 | 1.00-1.20 | 0.056 |
-| `author_associationNONE` | 0.60 | 0.50-0.70 | <0.001 |
-| `author_associationOWNER` | 3.49 | 2.07-5.86 | <0.001 |
+| `author_associationCOLLABORATOR` | 0.91 | 0.81-1.02 | 0.108 |
+| `author_associationMEMBER` | 1.09 | 1.00-1.19 | 0.061 |
+| `author_associationNONE` | 0.59 | 0.50-0.70 | <0.001 |
+| `author_associationOWNER` | 3.53 | 2.10-5.96 | <0.001 |
 
-Complete cases: 282 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 281 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
 
 ### (b) Without `github/gh-aw`
 
-| Metric | APR (n=15398) | HPR (n=44092) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=15375) | HPR (n=44148) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 64.5% | 62.6% | 5703 / 17007 | <0.001 * | OR=1.09 [1.04, 1.14] |
-| Last-commit CI pass rate (%) | 81.0% | 77.3% | 1574 / 5767 | <0.001 * | OR=1.25 [1.19, 1.31] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 965 / 4737 | <0.001 * | delta=-0.04 (negligible) |
-| Overall merge rate (%) | 89.2% | 87.7% | 0 / 0 | <0.001 * | OR=1.16 [1.09, 1.23] |
-| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
+| First-commit CI pass rate (%) | 64.6% | 62.6% | 5699 / 17040 | <0.001 * | OR=1.09 [1.04, 1.15] |
+| Last-commit CI pass rate (%) | 81.0% | 77.4% | 1572 / 5771 | <0.001 * | OR=1.25 [1.19, 1.31] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 964 / 4739 | <0.001 * | delta=-0.04 (negligible) |
+| Overall merge rate (%) | 89.3% | 87.7% | 0 / 0 | <0.001 * | OR=1.16 [1.10, 1.23] |
+| Follow-up commits | 1.0 (0.0-3.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.08 (negligible) |
 | Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.41 (medium) |
 | Follow-up commits, other | 0.0 (0.0-1.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.22 (small) |
-| Lines changed in review | 5.0 (0.0-248.0) | 0.0 (0.0-107.0) | 0 / 0 | <0.001 * | delta=0.09 (negligible) |
-| Build/CI edited in review (%) | 29.0% | 21.5% | 207 / 457 | <0.001 * | OR=1.49 [1.42, 1.55] |
+| Lines changed in review | 4.0 (0.0-195.0) | 0.0 (0.0-91.0) | 0 / 0 | <0.001 * | delta=0.08 (negligible) |
+| Build/CI edited in review (%) | 25.4% | 19.4% | 195 / 438 | <0.001 * | OR=1.41 [1.35, 1.47] |
 | Review comments per PR | 0.0 (0.0-5.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.06 (negligible) |
-| Time to merge (hours) | 18.0 (1.5-109.8) | 23.2 (2.1-139.6) | 1656 / 5410 | <0.001 * | delta=-0.06 (negligible) |
+| Time to merge (hours) | 17.9 (1.5-109.4) | 23.3 (2.1-139.9) | 1650 / 5416 | <0.001 * | delta=-0.07 (negligible) |
 
-**Model `merged`**: n=59042 PRs in 423 repositories
+**Model `merged`**: n=59072 PRs in 423 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 0.67.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 0.91 | 0.85-0.98 | 0.015 |
-| `change_categoryboth` | 1.05 | 0.98-1.13 | 0.151 |
-| `change_categoryci` | 1.09 | 1.00-1.18 | 0.041 |
-| `dependency_only` | 0.68 | 0.60-0.78 | <0.001 |
+| `author_typeapr` | 0.92 | 0.85-0.98 | 0.017 |
+| `change_categoryboth` | 1.05 | 0.98-1.13 | 0.162 |
+| `change_categoryci` | 1.09 | 1.00-1.18 | 0.043 |
+| `dependency_only` | 0.68 | 0.60-0.77 | <0.001 |
 | `log_initial_size` | 0.87 | 0.85-0.90 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.83 | 1.65-2.02 | <0.001 |
-| `author_associationMEMBER` | 1.88 | 1.73-2.05 | <0.001 |
+| `author_associationCOLLABORATOR` | 1.82 | 1.65-2.01 | <0.001 |
+| `author_associationMEMBER` | 1.88 | 1.73-2.04 | <0.001 |
 | `author_associationNONE` | 0.04 | 0.04-0.05 | <0.001 |
-| `author_associationOWNER` | 3.15 | 2.16-4.60 | <0.001 |
+| `author_associationOWNER` | 3.16 | 2.17-4.62 | <0.001 |
 
-Complete cases: 448 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 451 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
-**Model `ci_last_pass`**: n=51748 PRs in 423 repositories
+**Model `ci_last_pass`**: n=51776 PRs in 423 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 1.98.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 1.19 | 1.12-1.27 | <0.001 |
-| `change_categoryboth` | 0.99 | 0.93-1.05 | 0.671 |
+| `author_typeapr` | 1.19 | 1.11-1.26 | <0.001 |
+| `change_categoryboth` | 0.99 | 0.93-1.05 | 0.655 |
 | `change_categoryci` | 1.09 | 1.02-1.17 | 0.009 |
 | `dependency_only` | 0.76 | 0.68-0.85 | <0.001 |
 | `log_initial_size` | 0.89 | 0.87-0.91 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.03 | 0.95-1.12 | 0.448 |
-| `author_associationMEMBER` | 1.04 | 0.98-1.11 | 0.193 |
+| `author_associationCOLLABORATOR` | 1.03 | 0.95-1.12 | 0.416 |
+| `author_associationMEMBER` | 1.05 | 0.98-1.12 | 0.184 |
 | `author_associationNONE` | 0.60 | 0.51-0.70 | <0.001 |
-| `author_associationOWNER` | 2.31 | 1.53-3.47 | <0.001 |
+| `author_associationOWNER` | 2.33 | 1.55-3.51 | <0.001 |
 
-Complete cases: 401 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 404 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
 
 ### (c) `ge_half` threshold (426 eligible repositories)
 
-| Metric | APR (n=23006) | HPR (n=44714) | NA APR / HPR | p (Holm) | Effect |
+| Metric | APR (n=22989) | HPR (n=44771) | NA APR / HPR | p (Holm) | Effect |
 |---|---|---|---|---|---|
-| First-commit CI pass rate (%) | 63.4% | 62.5% | 12471 / 17452 | 0.088 | OR=1.04 [0.99, 1.09] |
-| Last-commit CI pass rate (%) | 79.3% | 77.3% | 5133 / 6185 | <0.001 * | OR=1.13 [1.08, 1.18] |
-| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4428 / 5138 | <0.001 * | delta=-0.02 (negligible) |
+| First-commit CI pass rate (%) | 63.5% | 62.5% | 12464 / 17486 | 0.085 | OR=1.04 [0.99, 1.09] |
+| Last-commit CI pass rate (%) | 79.3% | 77.3% | 5130 / 6189 | <0.001 * | OR=1.13 [1.08, 1.18] |
+| Failed checks at last commit | 0.0 (0.0-0.0) | 0.0 (0.0-0.0) | 4426 / 5140 | <0.001 * | delta=-0.02 (negligible) |
 | Overall merge rate (%) | 90.2% | 87.7% | 0 / 0 | <0.001 * | OR=1.29 [1.22, 1.36] |
 | Follow-up commits | 1.0 (0.0-2.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=0.04 (negligible) |
-| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.42 (medium) |
+| Follow-up commits, agent-marked | 0.0 (0.0-2.0) | 0.0 (0.0-0.0) | 0 / 0 | <0.001 * | delta=0.41 (medium) |
 | Follow-up commits, other | 0.0 (0.0-0.0) | 0.0 (0.0-2.0) | 0 / 0 | <0.001 * | delta=-0.28 (small) |
-| Lines changed in review | 2.0 (0.0-187.0) | 0.0 (0.0-105.0) | 0 / 0 | <0.001 * | delta=0.06 (negligible) |
-| Build/CI edited in review (%) | 27.9% | 21.5% | 216 / 458 | <0.001 * | OR=1.41 [1.36, 1.46] |
+| Lines changed in review | 2.0 (0.0-149.0) | 0.0 (0.0-89.0) | 0 / 0 | <0.001 * | delta=0.05 (negligible) |
+| Build/CI edited in review (%) | 25.0% | 19.5% | 203 / 439 | <0.001 * | OR=1.38 [1.33, 1.44] |
 | Review comments per PR | 1.0 (0.0-4.0) | 0.0 (0.0-4.0) | 0 / 0 | <0.001 * | delta=0.11 (negligible) |
-| Time to merge (hours) | 4.3 (0.8-46.3) | 22.9 (1.9-138.4) | 2258 / 5505 | <0.001 * | delta=-0.22 (small) |
+| Time to merge (hours) | 4.3 (0.8-46.0) | 22.9 (2.0-138.8) | 2257 / 5511 | <0.001 * | delta=-0.22 (small) |
 
-**Model `merged`**: n=67265 PRs in 426 repositories
+**Model `merged`**: n=67303 PRs in 426 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 0.66.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 0.94 | 0.87-1.01 | 0.078 |
-| `change_categoryboth` | 1.04 | 0.97-1.12 | 0.248 |
-| `change_categoryci` | 1.11 | 1.02-1.20 | 0.012 |
+| `author_typeapr` | 0.94 | 0.87-1.01 | 0.068 |
+| `change_categoryboth` | 1.04 | 0.97-1.12 | 0.285 |
+| `change_categoryci` | 1.10 | 1.02-1.20 | 0.015 |
 | `dependency_only` | 0.71 | 0.63-0.80 | <0.001 |
 | `log_initial_size` | 0.87 | 0.84-0.89 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.73 | 1.57-1.90 | <0.001 |
-| `author_associationMEMBER` | 1.87 | 1.73-2.04 | <0.001 |
+| `author_associationCOLLABORATOR` | 1.73 | 1.57-1.91 | <0.001 |
+| `author_associationMEMBER` | 1.88 | 1.73-2.04 | <0.001 |
 | `author_associationNONE` | 0.04 | 0.04-0.05 | <0.001 |
 | `author_associationOWNER` | 3.14 | 2.15-4.57 | <0.001 |
 
-Complete cases: 455 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 457 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
-**Model `ci_last_pass`**: n=55994 PRs in 426 repositories
+**Model `ci_last_pass`**: n=56031 PRs in 426 repositories
 - converged (default (bobyqa nloptwrap): ok); singular fit: False; repository variance 1.97.
 
 | Term | OR | 95% CI (Wald) | p |
 |---|---|---|---|
-| `author_typeapr` | 1.20 | 1.12-1.27 | <0.001 |
-| `change_categoryboth` | 1.00 | 0.95-1.07 | 0.899 |
-| `change_categoryci` | 1.07 | 1.00-1.14 | 0.043 |
+| `author_typeapr` | 1.19 | 1.12-1.27 | <0.001 |
+| `change_categoryboth` | 1.00 | 0.94-1.06 | 0.954 |
+| `change_categoryci` | 1.07 | 1.00-1.14 | 0.048 |
 | `dependency_only` | 0.77 | 0.69-0.86 | <0.001 |
 | `log_initial_size` | 0.88 | 0.86-0.90 | <0.001 |
-| `author_associationCOLLABORATOR` | 1.02 | 0.94-1.10 | 0.704 |
-| `author_associationMEMBER` | 1.05 | 0.98-1.12 | 0.174 |
+| `author_associationCOLLABORATOR` | 1.01 | 0.94-1.10 | 0.708 |
+| `author_associationMEMBER` | 1.05 | 0.98-1.12 | 0.161 |
 | `author_associationNONE` | 0.60 | 0.51-0.70 | <0.001 |
-| `author_associationOWNER` | 2.32 | 1.54-3.48 | <0.001 |
+| `author_associationOWNER` | 2.32 | 1.55-3.49 | <0.001 |
 
-Complete cases: 408 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
+Complete cases: 410 rows dropped for missing covariates; association levels collapsed into OTHER: none; reference association CONTRIBUTOR.
 
 
 ## Notes and limitations
