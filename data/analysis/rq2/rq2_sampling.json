@@ -1,17 +1,17 @@
 {
   "counts": {
-    "apr_analysis_set": 22606,
-    "rejected": 2224,
-    "revised": 6399,
-    "merged_clean": 13983,
-    "revised_by_changes_requested": 879,
-    "revised_by_buildci_followup": 4939,
-    "revised_by_both": 581,
-    "buildci_review_edit_unknown": 173
+    "apr_analysis_set": 22578,
+    "rejected": 2218,
+    "revised": 5896,
+    "merged_clean": 14464,
+    "revised_by_changes_requested": 956,
+    "revised_by_buildci_followup": 4439,
+    "revised_by_both": 501,
+    "buildci_review_edit_unknown": 162
   },
-  "population_n": 8623,
+  "population_n": 8114,
   "cochran_n0": 384.1599999999999,
-  "sample_n": 368,
+  "sample_n": 367,
   "take_all": false,
   "strata": {
     "amp": {
@@ -25,74 +25,73 @@
       "outcome_sample": null
     },
     "claude_code": {
-      "population": 4256,
+      "population": 4016,
       "sample": 181,
       "by_outcome": true,
       "outcome_population": {
-        "rejected": 1097,
-        "revised": 3159
+        "rejected": 1096,
+        "revised": 2920
       },
       "outcome_sample": {
-        "rejected": 47,
-        "revised": 134
+        "rejected": 49,
+        "revised": 132
       }
     },
     "codex": {
-      "population": 292,
+      "population": 267,
       "sample": 11,
       "by_outcome": true,
       "outcome_population": {
         "rejected": 88,
-        "revised": 204
+        "revised": 179
       },
       "outcome_sample": {
-        "rejected": 3,
-        "revised": 8
+        "rejected": 4,
+        "revised": 7
       }
     },
     "copilot": {
-      "population": 3134,
+      "population": 2956,
       "sample": 133,
       "by_outcome": true,
       "outcome_population": {
-        "rejected": 754,
-        "revised": 2380
+        "rejected": 752,
+        "revised": 2204
       },
       "outcome_sample": {
-        "rejected": 32,
-        "revised": 101
+        "rejected": 34,
+        "revised": 99
       }
     },
     "crush": {
-      "population": 5,
+      "population": 4,
       "sample": 1,
       "by_outcome": false,
       "outcome_population": {
-        "rejected": 4,
-        "revised": 1
+        "rejected": 4
       },
       "outcome_sample": null
     },
     "cursor": {
-      "population": 302,
+      "population": 288,
       "sample": 12,
       "by_outcome": true,
       "outcome_population": {
-        "rejected": 113,
-        "revised": 189
+        "rejected": 112,
+        "revised": 176
       },
       "outcome_sample": {
-        "rejected": 4,
-        "revised": 8
+        "rejected": 5,
+        "revised": 7
       }
     },
     "devin": {
-      "population": 10,
+      "population": 6,
       "sample": 1,
       "by_outcome": false,
       "outcome_population": {
         "rejected": 4,
-        "revised": 6
+        "revised": 2
       },
       "outcome_sample": null
     },
@@ -106,34 +105,34 @@
       "outcome_sample": null
     },
     "jules": {
-      "population": 24,
+      "population": 22,
       "sample": 1,
       "by_outcome": false,
       "outcome_population": {
         "rejected": 17,
-        "revised": 7
+        "revised": 5
       },
       "outcome_sample": null
     },
     "multiple": {
-      "population": 555,
-      "sample": 23,
+      "population": 511,
+      "sample": 22,
       "by_outcome": true,
       "outcome_population": {
-        "rejected": 134,
-        "revised": 421
+        "rejected": 132,
+        "revised": 379
       },
       "outcome_sample": {
         "rejected": 6,
-        "revised": 17
+        "revised": 16
       }
     },
     "opencode": {
-      "population": 3,
+      "population": 2,
       "sample": 1,
       "by_outcome": false,
       "outcome_population": {
-        "revised": 3
+        "revised": 2
       },
       "outcome_sample": null
     },
@@ -159,7 +158,247 @@
   },
   "calibration_n": 74,
   "sample_by_outcome": {
-    "rejected": 94,
-    "revised": 274
+    "rejected": 101,
+    "revised": 266
+  },
+  "repair": {
+    "date": "2026-12-06",
+    "method": "stratified SRS repair (restrict to eligible units, extend by seeded SRS of the eligible non-sampled units)",
+    "sample_before": 368,
+    "sample_after": 367,
+    "dropped_not_in_population": 24,
+    "dropped_surplus": 1,
+    "added": 24,
+    "restratified": 1,
+    "validation_rows_dropped": 9,
+    "validation_rows_replaced": 9,
+    "validation_rows_not_replaced": 0,
+    "per_cell": {
+      "amp/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 20,
+        "population_after": 20
+      },
+      "claude_code/rejected": {
+        "kept": 47,
+        "target": 49,
+        "dropped_surplus": 0,
+        "added": 2,
+        "population_before": 1097,
+        "population_after": 1096
+      },
+      "claude_code/revised": {
+        "kept": 125,
+        "target": 132,
+        "dropped_surplus": 0,
+        "added": 7,
+        "population_before": 3159,
+        "population_after": 2920
+      },
+      "codex/rejected": {
+        "kept": 3,
+        "target": 4,
+        "dropped_surplus": 0,
+        "added": 1,
+        "population_before": 88,
+        "population_after": 88
+      },
+      "codex/revised": {
+        "kept": 7,
+        "target": 7,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 204,
+        "population_after": 179
+      },
+      "copilot/rejected": {
+        "kept": 32,
+        "target": 34,
+        "dropped_surplus": 0,
+        "added": 2,
+        "population_before": 754,
+        "population_after": 752
+      },
+      "copilot/revised": {
+        "kept": 92,
+        "target": 99,
+        "dropped_surplus": 0,
+        "added": 7,
+        "population_before": 2380,
+        "population_after": 2204
+      },
+      "crush/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 5,
+        "population_after": 4
+      },
+      "cursor/rejected": {
+        "kept": 4,
+        "target": 5,
+        "dropped_surplus": 0,
+        "added": 1,
+        "population_before": 113,
+        "population_after": 112
+      },
+      "cursor/revised": {
+        "kept": 8,
+        "target": 7,
+        "dropped_surplus": 1,
+        "added": 0,
+        "population_before": 189,
+        "population_after": 176
+      },
+      "devin/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 10,
+        "population_after": 6
+      },
+      "generic/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 2,
+        "population_after": 2
+      },
+      "jules/*": {
+        "kept": 0,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 1,
+        "population_before": 24,
+        "population_after": 22
+      },
+      "multiple/rejected": {
+        "kept": 6,
+        "target": 6,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 134,
+        "population_after": 132
+      },
+      "multiple/revised": {
+        "kept": 14,
+        "target": 16,
+        "dropped_surplus": 0,
+        "added": 2,
+        "population_before": 421,
+        "population_after": 379
+      },
+      "opencode/*": {
+        "kept": 0,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 1,
+        "population_before": 3,
+        "population_after": 2
+      },
+      "openhands/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 1,
+        "population_after": 1
+      },
+      "paperclip/*": {
+        "kept": 1,
+        "target": 1,
+        "dropped_surplus": 0,
+        "added": 0,
+        "population_before": 19,
+        "population_after": 19
+      }
+    },
+    "unresolved": [],
+    "per_stratum_sample": {
+      "amp/revised": {
+        "before": 1,
+        "after": 1
+      },
+      "claude_code/rejected": {
+        "before": 47,
+        "after": 49
+      },
+      "claude_code/revised": {
+        "before": 134,
+        "after": 132
+      },
+      "codex/rejected": {
+        "before": 3,
+        "after": 4
+      },
+      "codex/revised": {
+        "before": 8,
+        "after": 7
+      },
+      "copilot/rejected": {
+        "before": 32,
+        "after": 34
+      },
+      "copilot/revised": {
+        "before": 101,
+        "after": 99
+      },
+      "crush/rejected": {
+        "before": 1,
+        "after": 1
+      },
+      "cursor/rejected": {
+        "before": 4,
+        "after": 5
+      },
+      "cursor/revised": {
+        "before": 8,
+        "after": 7
+      },
+      "devin/revised": {
+        "before": 1,
+        "after": 1
+      },
+      "generic/revised": {
+        "before": 1,
+        "after": 1
+      },
+      "jules/rejected": {
+        "before": 0,
+        "after": 1
+      },
+      "jules/revised": {
+        "before": 1,
+        "after": 0
+      },
+      "multiple/rejected": {
+        "before": 6,
+        "after": 6
+      },
+      "multiple/revised": {
+        "before": 17,
+        "after": 16
+      },
+      "opencode/revised": {
+        "before": 1,
+        "after": 1
+      },
+      "openhands/rejected": {
+        "before": 1,
+        "after": 1
+      },
+      "paperclip/revised": {
+        "before": 1,
+        "after": 1
+      }
+    },
+    "population_n_before": 8623,
+    "sample_n_before_target": 368
   }
 }
