@@ -23,6 +23,8 @@ validation/*/api_cache/
 data/mining/raw/ci_runs/
 data/mining/raw/ci_logs/
 data/mining/raw/logs/
+# Raw GraphQL responses of the API collection (2.6 GB; regenerable with `make mining-api`)
+data/mining/raw/api/
 
 # RQ2 evidence cache (fetched through the API; regenerable)
 data/analysis/rq2/evidence/
