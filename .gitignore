@@ -36,3 +36,5 @@ data/analysis/rq2/commit_diffs/
 
 # RQ2 evidence packets for the LLM coder (regenerable from the evidence cache)
 data/analysis/rq2/packets/
+# Raw commit parent counts (merge detection; regenerable with `make mining-parents`)
+data/mining/raw/commit_parents/

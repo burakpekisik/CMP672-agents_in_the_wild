@@ -75,9 +75,17 @@ mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.
 mining-ready:  ## Decision 7: draft/ready-for-review events of every PR -> data/mining/processed/review_anchor.csv (resumable)
 	$(PY) -m agents_in_the_wild.mining.ready_events
 
+.PHONY: mining-parents
+mining-parents:  ## Decision 8: parent count of every PR commit -> data/mining/processed/commit_parents.csv.gz (resumable)
+	$(PY) -m agents_in_the_wild.mining.commit_parents
+
 .PHONY: analysis-rq1
 analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, report and Table V
 	$(PY) -m agents_in_the_wild.analysis.rq1
+
+.PHONY: analysis-rq2-repair-sample
+analysis-rq2-repair-sample:  ## Decision 8: repair the frozen RQ2 sample after the merge-commit fix (keeps kept rows, never redraws)
+	$(PY) -m agents_in_the_wild.analysis.rq2 repair-sample
 
 .PHONY: analysis-rq2-sample analysis-rq2-evidence analysis-rq2-diffs analysis-rq2-assign analysis-rq2-packets analysis-rq2-llm-batches analysis-rq2-llm-collect analysis-rq2-llm-check analysis-rq2-sheets-validation analysis-rq2-sheets-review analysis-rq2-kappa analysis-rq2-report
 analysis-rq2-sample:  ## F6: RQ2 population and frozen stratified sample (never overwrites; --force to redraw)
