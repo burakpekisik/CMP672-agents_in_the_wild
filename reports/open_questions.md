@@ -189,3 +189,24 @@ Codebook identifiers are unchanged.
 Paper: the methodology sentence on `abandoned` / `no evidence` (Section III-B6 and Table III) must be updated: `abandoned`
 applies to rejected PRs only and `no evidence` also covers revised PRs without an identifiable reason. The prompt hash
 changes; the pilot run is kept as evidence only and is not read by the pipeline.
+
+## Q12 – Follow-up commits of draft-created PRs, notably Copilot (decision 7, 2026-12-06)
+
+Issue: `followup_commits` and everything derived from it counted commits authored after the PR `createdAt`. The Copilot
+coding agent opens its PR as a draft and commits the work afterwards, so its entire change looked like follow-up work
+(`initial_lines == 0` for 65.0% of Copilot APRs, `buildci_changed_review` 68.8% vs about 32% for the other agents and 24.5%
+for HPRs). Example: Azure/azure-storage-fuse#2126 (created 2026-02-17T09:27:21Z, work commit e710fc70 at 09:31:17Z, ready
+for review at 11:47:27Z, real follow-up 453cdf2e on 2026-02-26) was `revised` by `buildci_followup`.
+
+Resolution (user, decision 7 in `docs/tasks/full/PLAN.md`): the follow-up split is anchored at the first
+ReadyForReviewEvent for PRs created as drafts, at `createdAt` otherwise; a draft never marked ready has no follow-ups.
+Data: `data/mining/processed/review_anchor.csv`; creation-anchored values remain as `*_since_creation` columns. Residual
+ambiguity: a PR that was converted to draft shortly after creation and marked ready again keeps `createdAt` (it was created
+ready); `isDraft` today is used only when the timeline has no events at all.
+
+RQ2 impact (computed, not applied; the frozen sample and its coding are untouched): of the 374 sampled PRs, 127 `revised`
+(basis `buildci_followup`, 108 of them Copilot) would leave the population (merged without revision); 182 stay revised (141
+`buildci_followup`, 12 `both`, 6 `both` becoming `changes_requested`, 23 `changes_requested`); the 65 rejected are
+unchanged. The population falls from 12,881 to 8,623 (revised 10,657 -> 6,399; rejected 2,224 unchanged), of which 11 PRs
+become revised that were not before (a skipped follow-up commit without scan data was the reason for an unknown path list).
+Copilot revised: 5,928 -> 2,380. The sample must be redrawn before RQ2 continues.

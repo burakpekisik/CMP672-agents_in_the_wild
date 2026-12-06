@@ -53,6 +53,25 @@ Paper source (3rd deliverable, IEEE LaTeX): `.tmp/deliverable3/main.tex` (course
    to rejected PRs; a revised PR without an identifiable reason is `no_evidence`; the prompt gains guidance for revised PRs.
    The prompt SHA-256 changes (intended); the codebook identifiers are unchanged. See `reports/open_questions.md` Q11.
 
+## Decisions (user, 2026-12-06, after the Copilot follow-up check)
+
+7. **Review anchor for follow-up commits.** The follow-up split anchored at the PR `createdAt` counted the whole work of
+   the GitHub Copilot coding agent as follow-up: the agent opens its PR as a draft and commits afterwards. Evidence
+   (`api_prs.csv.gz` before the fix): `initial_lines == 0` for 65.0% of Copilot APRs (3-9% for Claude Code, Codex and
+   Cursor; 5.9% of HPRs) and `buildci_changed_review` for 68.8% of Copilot APRs (about 32% for the others, 24.5% for
+   HPRs). Example: Azure/azure-storage-fuse#2126 was created 2026-02-17T09:27:21Z; its work commit e710fc70 (go.mod
+   toolchain bump) was authored 09:31:17Z; the PR was marked ready at 11:47:27Z; the only real follow-up is 453cdf2e
+   (2026-02-26), yet the PR was `revised` (basis `buildci_followup`).
+   Rule (same for APRs and HPRs): follow-up commits are non-merge, non-sync-merge commits authored strictly after the
+   **review anchor**. Created as a draft <=> (a ReadyForReviewEvent exists and no ConvertToDraftEvent precedes the first
+   one) or (no such events and `isDraft` is true now). Created as a draft and later marked ready: anchor = first
+   ReadyForReviewEvent (`anchor_basis = ready_for_review`); created as a draft and never marked ready: no follow-up
+   commits (`never_ready`); otherwise anchor = `createdAt` (`created`). Initial commits = authored at or before the
+   anchor. Collected with `make mining-ready` (GraphQL, 2,189 points for 78,823 PRs, about 16 minutes) into
+   `data/mining/processed/review_anchor.csv`; `api_prs.csv.gz` keeps the creation-anchored values as `*_since_creation`
+   columns (sensitivity check). `ci_first_*` is defined by the first commit of the PR, not by the split, and is unchanged.
+   See `reports/open_questions.md` Q12. RQ2 is not re-sampled yet (impact numbers in Q12).
+
 ## Phases
 
 - **F0 Reproduce the pilot numbers from the repository** (current code includes the merge-path fix of 279a55b).
