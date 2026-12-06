@@ -13,3 +13,14 @@
 - Known issue found after the run: 22 revised PRs show no build/CI diff in their packets; 20 of them are revised only
   because sync merges with non-standard messages ("Merge main into ...", "Merge origin/main ...") were counted as
   follow-up commits by `api_flatten` (see `reports/open_questions.md` Q13).
+
+## Sample repair (decision 8, 2026-12-06)
+
+- After merge commits were detected by parent count, the sample was repaired (`../../sample_repair.csv`): 25 PRs
+  dropped, 24 added (N=367). Same model, prompt (SHA-256 unchanged) and session rules as above.
+- `batch_08.jsonl`: the 24 added PRs (high 6, medium 10, low 8).
+- `batch_09_recode.jsonl`: 12 kept PRs whose follow-up or build/CI packet sections changed, re-coded blind (the
+  session was told not to open earlier codes); these rows supersede the batch_0* rows of the same PRs.
+- `make analysis-rq2-llm-collect` keeps only current-sample rows: 404 raw rows, 25 skipped as no longer sampled, 12
+  superseded duplicates, 367 written; `make analysis-rq2-llm-check` passes (high 70, medium 219, low 78).
+- All sessions verified repo/number against packet titles and verbatim quotes against their own packets.
