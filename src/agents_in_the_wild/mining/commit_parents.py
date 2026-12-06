@@ -170,14 +170,14 @@ def build_table(prs: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                     continue
                 if "commits" in r:
                     recs[r["number"]] = r
-        for n, k in zip(g["number"], g["api_commit_count"], strict=True):
+        for n, k in zip(g["number"], g["commit_total"], strict=True):
             r = recs.get(int(n))
             if r is None:
                 summary["prs_without_record"] += 1
                 continue
             summary["prs_with_record"] += 1
             summary["truncated"] += bool(r["truncated"])
-            if len(r["commits"]) != int(k):
+            if len(r["commits"]) != min(int(k), 250):  # GitHub lists at most 250 commits per PR
                 summary["count_mismatch"] += 1
             rows += [(repo, int(n), oid, pc) for oid, pc in r["commits"]]
     return pd.DataFrame(rows, columns=["repo", "number", "oid", "parent_count"]), summary
@@ -252,7 +252,7 @@ def main() -> None:
 
         with ThreadPoolExecutor(max_workers=P["workers"]) as ex:
             list(ex.map(work, repos))
-    prs = pd.read_csv(API_PRS, usecols=["repo", "number", "api_commit_count"])
+    prs = pd.read_csv(API_PRS, usecols=["repo", "number", "commit_total"])
     table, summary = build_table(prs)
     table.to_csv(PARENTS_CSV, index=False, compression={"method": "gzip", "mtime": 0})
     log(f"commit_parents.csv.gz: {len(table)} commits; {summary}")
