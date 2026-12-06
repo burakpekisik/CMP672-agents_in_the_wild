@@ -644,3 +644,20 @@ def test_prompt_restricts_abandoned_to_rejected_prs():
     assert "revised PR whose reason" in text and "toolchain_environment" in text
     guide = (rq2.prompt_path().parent / "RQ2_CODING_GUIDE.md").read_text("utf-8")
     assert "only for **rejected** PRs" in guide
+
+
+def test_followups_use_review_anchor(dirs, monkeypatch):
+    pr = graphql_pr()  # created 03-01; c1 02-28 (before creation), c2 03-02
+    pr["commits"]["nodes"].append(
+        {"commit": {"oid": "c3", "authoredDate": "2026-03-05T00:00:00Z", "messageHeadline": "late"}}
+    )
+
+    def anchored(basis, at=None):
+        monkeypatch.setattr(rq2, "_ANCHORS", {("o/r", 1): {"anchor_basis": basis, "anchor_at": at}})
+        return [c["oid"] for c in rq2.normalise_evidence(pr, "o/r", 1, "graphql")["followup_commits"]]
+
+    assert anchored("created") == ["c2", "c3"]
+    assert anchored("ready_for_review", "2026-03-03T00:00:00Z") == [
+        "c3"
+    ]  # c2 is work before ready: not a follow-up
+    assert anchored("never_ready") == []

@@ -55,6 +55,7 @@ from agents_in_the_wild import config
 from agents_in_the_wild.analysis import rq1
 from agents_in_the_wild.common.gh import GhError, RestClient, graphql
 from agents_in_the_wild.heuristics.build_ci import match_path
+from agents_in_the_wild.mining import api_flatten
 
 CFG = config.ANALYSIS["rq2"]
 IN = config.MINING_PROCESSED / "api_prs.csv.gz"
@@ -341,9 +342,30 @@ def _failed_checks(commit_nodes: list[dict]) -> list[dict]:
     return out
 
 
+_ANCHORS: dict | None = None
+
+
+def review_anchor_of(repo: str, number: int) -> dict | None:
+    """Row of review_anchor.csv (decision 7) for one PR, or None when the PR has no row."""
+    global _ANCHORS
+    if _ANCHORS is None:
+        _ANCHORS = api_flatten.load_anchors()
+    return _ANCHORS.get((repo, number))
+
+
+def followup_split(repo: str, number: int, created: str):
+    """Commits authored strictly after this time are follow-ups: the review anchor of decision 7, the same rule as
+    api_flatten.split_time (first ReadyForReviewEvent for draft-created PRs, `createdAt` otherwise, +infinity for
+    a draft never marked ready). A PR without an anchor row falls back to `createdAt`."""
+    created_dt = api_flatten.parse_time(created)
+    anchor = review_anchor_of(repo, number)
+    return created_dt if anchor is None else api_flatten.split_time(anchor, created_dt)
+
+
 def normalise_evidence(pr: dict, repo: str, number: int, origin: str) -> dict:
     """Unified evidence record from a GraphQL PR (live fetch) or a raw collection record (offline)."""
     created = pr.get("createdAt") or ""
+    split = followup_split(repo, number, created)
     commits = [n["commit"] for n in (pr.get("commits") or {}).get("nodes", [])]
     followups = [
         {
@@ -355,7 +377,9 @@ def normalise_evidence(pr: dict, repo: str, number: int, origin: str) -> dict:
             "authored_at": c.get("authoredDate"),
         }
         for c in commits
-        if (c.get("authoredDate") or "") > created
+        if split is not None
+        and (authored := api_flatten.parse_time(c.get("authoredDate"))) is not None
+        and authored > split
         and not (c.get("messageHeadline") or c.get("message") or "").startswith("Merge ")
     ]
     reviews = [
