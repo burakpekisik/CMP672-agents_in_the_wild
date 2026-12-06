@@ -2,6 +2,9 @@
 
 Usage: python -m agents_in_the_wild.analysis.rq2 <step> [flags]; steps (make analysis-rq2-<step>):
   sample      population + frozen stratified sample          -> data/analysis/rq2/rq2_population.csv.gz, rq2_sample.csv
+  repair-sample  repair the frozen sample after a population change (decision 8) -> rq2_sample.csv, rq2_assignment.csv,
+              rq2_sampling.json (repair block), sample_repair.csv, coding/sheet_changes.csv, llm_batches/batch_08.txt
+  recode-list --old-packets DIR   kept PRs whose follow-up / build/CI packet sections changed -> llm_batches/batch_09_recode.txt
   evidence    evidence per sampled PR (cache + index)        -> data/analysis/rq2/evidence/ (git-ignored), rq2_evidence_index.csv
   assign      validation split of the calibration rows       -> rq2_assignment.csv (repo, number, role, validator)
   diffs       build/CI diffs of follow-up commits (REST)     -> data/analysis/rq2/commit_diffs/ (git-ignored)
@@ -53,6 +56,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from agents_in_the_wild import config
 from agents_in_the_wild.analysis import rq1
+from agents_in_the_wild.common import merge_commits
 from agents_in_the_wild.common.gh import GhError, RestClient, graphql
 from agents_in_the_wild.heuristics.build_ci import match_path
 from agents_in_the_wild.mining import api_flatten
@@ -209,6 +213,38 @@ def build_population(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return pop[cols].sort_values(["repo", "number"]).reset_index(drop=True), counts
 
 
+def plan_allocation(pop: pd.DataFrame, n: int) -> tuple[dict, dict[tuple[str, str | None], int]]:
+    """Strata information and the allocation per cell: proportional by agent, then by outcome within an agent
+    when its allocation covers every outcome present. A cell is (agent, outcome) or (agent, None)."""
+    strata: dict = {}
+    cells: dict[tuple[str, str | None], int] = {}
+    agent_n = allocate(pop.groupby("agent").size().to_dict(), n)
+    for agent, k in agent_n.items():
+        sub = pop[pop["agent"] == agent]
+        if k == 0:
+            strata[agent] = {"population": len(sub), "sample": 0}
+            cells[(agent, None)] = 0
+            continue
+        out_sizes = sub.groupby("outcome").size().to_dict()
+        by_outcome = len(out_sizes) > 1 and k >= len(out_sizes)
+        alloc = allocate(out_sizes, k) if by_outcome else {None: k}
+        for outcome, kk in alloc.items():
+            cells[(agent, outcome)] = kk
+        strata[agent] = {
+            "population": len(sub),
+            "sample": k,
+            "by_outcome": by_outcome,
+            "outcome_population": {k2: int(v) for k2, v in out_sizes.items()},
+            "outcome_sample": {str(k2): v for k2, v in alloc.items()} if by_outcome else None,
+        }
+    return strata, cells
+
+
+def cell_of(agent: str, outcome: str, cells: dict[tuple[str, str | None], int]) -> tuple[str, str | None]:
+    """The allocation cell a unit (agent, outcome) belongs to."""
+    return (agent, outcome) if (agent, outcome) in cells else (agent, None)
+
+
 def draw_sample(pop: pd.DataFrame, seed: int | None = None) -> tuple[pd.DataFrame, dict]:
     """Stratified proportional sample by agent, then by outcome within an agent when feasible (see module doc)."""
     seed = config.SEED if seed is None else seed
@@ -223,30 +259,16 @@ def draw_sample(pop: pd.DataFrame, seed: int | None = None) -> tuple[pd.DataFram
     }
     if N == 0:
         return pop.assign(stratum="", calibration=False), info
-    by_agent = pop.groupby("agent").size().to_dict()
-    agent_n = allocate(by_agent, n)
+    info["strata"], cells = plan_allocation(pop, n)
     picked = []
-    for agent, k in agent_n.items():
-        sub = pop[pop["agent"] == agent]
-        if k == 0:
-            info["strata"][agent] = {"population": len(sub), "sample": 0}
+    for (agent, outcome), kk in cells.items():
+        if kk == 0:
             continue
-        out_sizes = sub.groupby("outcome").size().to_dict()
-        by_outcome = len(out_sizes) > 1 and k >= len(out_sizes)
-        alloc = allocate(out_sizes, k) if by_outcome else {None: k}
-        for outcome, kk in alloc.items():
-            cell = sub if outcome is None else sub[sub["outcome"] == outcome]
-            rng = random.Random(f"{seed}:{agent}:{outcome}")
-            rows = cell.sort_values(["repo", "number"]).index.tolist()
-            chosen = rng.sample(rows, kk) if kk < len(rows) else rows
-            picked += chosen
-        info["strata"][agent] = {
-            "population": len(sub),
-            "sample": k,
-            "by_outcome": by_outcome,
-            "outcome_population": {k2: int(v) for k2, v in out_sizes.items()},
-            "outcome_sample": {str(k2): v for k2, v in alloc.items()} if by_outcome else None,
-        }
+        sub = pop[pop["agent"] == agent]
+        cell = sub if outcome is None else sub[sub["outcome"] == outcome]
+        rng = random.Random(f"{seed}:{agent}:{outcome}")
+        rows = cell.sort_values(["repo", "number"]).index.tolist()
+        picked += rng.sample(rows, kk) if kk < len(rows) else rows
     s = pop.loc[sorted(picked)].copy().reset_index(drop=True)
     s["stratum"] = s["agent"] + "/" + s["outcome"]
     rng = random.Random(f"{seed}:calibration")
@@ -273,12 +295,279 @@ def cmd_sample(force: bool = False) -> None:
     print(json.dumps({"counts": counts, "sample_n": info["sample_n"], "population_n": info["population_n"]}))
 
 
+# --- sample repair (decision 8, 2026-12-06) ---------------------------------------------------------------------
+REPAIR_LOG = "sample_repair.csv"
+SAMPLE_COLS = [
+    "repo", "number", "pr_url", "agent", "outcome", "revised_basis", "changes_requested_reviews", "stratum",
+    "calibration",
+]  # fmt: skip
+
+
+def repair_sample(
+    pop: pd.DataFrame, sample: pd.DataFrame, assignment: pd.DataFrame, seed: int | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame, dict, pd.DataFrame]:
+    """Repair a frozen stratified sample after the population changed (merge-commit fix), instead of redrawing it.
+
+    Valid for stratified simple random sampling: an SRS restricted to the units that are still eligible is an SRS
+    of the eligible part of the stratum, and extending it with an SRS of the eligible not-yet-sampled units gives an
+    SRS of the (new) target size. Steps (parameters unchanged):
+    - recompute the Cochran + FPC target and the proportional allocation of the new population;
+    - drop sampled PRs that left the population; keep every other sampled PR with its calibration flag and
+      assignment (its agent / outcome / revised_basis columns are refreshed from the new population);
+    - per cell: too few kept -> draw the missing units by seeded SRS from the eligible non-sampled units; too many
+      -> drop the surplus by seeded SRS among the non-validation rows (a validation row that is still eligible is
+      never dropped);
+    - every dropped validation row is replaced by one newly drawn row (seeded SRS among the added rows) that
+      becomes a validation row of the same coder, so the coders keep their shares.
+    Returns (sample, assignment, repair info, log of dropped / added / restratified PRs)."""
+    seed = config.SEED if seed is None else seed
+    N = len(pop)
+    n = cochran_n(N)
+    strata, cells = plan_allocation(pop, n)
+    pop_idx = pop.set_index(["repo", "number"])
+    role = {
+        (r, int(k)): (ro, v)
+        for r, k, ro, v in assignment[["repo", "number", "role", "validator"]].itertuples(index=False)
+    }
+    log: list[dict] = []
+    old = sample.copy()
+    old["number"] = old["number"].astype(int)
+
+    def label(cell) -> str:
+        return f"{cell[0]}/{cell[1] or '*'}"
+
+    def stratum_of(agent, outcome) -> str:
+        return f"{agent}/{outcome}"
+
+    kept_rows, dropped_val = [], []
+    for r in old.itertuples(index=False):
+        key = (r.repo, int(r.number))
+        ro, v = role.get(key, ("llm_only", ""))
+        if key not in pop_idx.index:
+            log.append({"repo": r.repo, "number": key[1], "action": "dropped", "reason": "not_in_population",
+                        "stratum": r.stratum, "role": ro, "validator": v})  # fmt: skip
+            if ro == "validation":
+                dropped_val.append(v)
+            continue
+        p = pop_idx.loc[key]
+        row = {"repo": r.repo, "number": key[1], "pr_url": p["pr_url"], "agent": p["agent"], "outcome": p["outcome"],
+               "revised_basis": p["revised_basis"], "changes_requested_reviews": int(p["changes_requested_reviews"]),
+               "stratum": stratum_of(p["agent"], p["outcome"]), "calibration": bool(r.calibration)}  # fmt: skip
+        if row["stratum"] != r.stratum:
+            log.append({"repo": r.repo, "number": key[1], "action": "restratified", "reason": f"was {r.stratum}",
+                        "stratum": row["stratum"], "role": ro, "validator": v})  # fmt: skip
+        kept_rows.append(row)
+    kept = pd.DataFrame(kept_rows, columns=SAMPLE_COLS)
+    kept_keys = set(zip(kept["repo"], kept["number"], strict=True))
+    new_val = {k for k, (ro, _) in role.items() if ro == "validation"}
+
+    per_cell = {}
+    added_keys: list[tuple[str, int]] = []
+    drop_keys: set[tuple[str, int]] = set()
+    unresolved = []
+    for cell, target in cells.items():
+        agent, outcome = cell
+        in_cell = pop[(pop["agent"] == agent) & ((pop["outcome"] == outcome) if outcome else True)]
+        cell_keys = set(zip(in_cell["repo"], in_cell["number"].astype(int), strict=True))
+        have = sorted(k for k in kept_keys if k in cell_keys)
+        entry = {"kept": len(have), "target": target, "dropped_surplus": 0, "added": 0}
+        if len(have) > target:
+            cands = [k for k in have if k not in new_val]
+            surplus = len(have) - target
+            take = min(surplus, len(cands))
+            gone = random.Random(f"{seed}:repair:drop:{agent}:{outcome}").sample(cands, take) if take else []
+            if take < surplus:
+                unresolved.append({"cell": label(cell), "surplus_left": surplus - take})
+            for k in gone:
+                drop_keys.add(k)
+                ro, v = role.get(k, ("llm_only", ""))
+                log.append({"repo": k[0], "number": k[1], "action": "dropped", "reason": "surplus_in_stratum",
+                            "stratum": stratum_of(agent, kept.set_index(["repo", "number"]).loc[k, "outcome"]),
+                            "role": ro, "validator": v})  # fmt: skip
+            entry["dropped_surplus"] = len(gone)
+        elif len(have) < target:
+            pool = sorted(cell_keys - kept_keys)
+            take = min(target - len(have), len(pool))
+            add = random.Random(f"{seed}:repair:add:{agent}:{outcome}").sample(pool, take)
+            if take < target - len(have):
+                unresolved.append({"cell": label(cell), "missing_left": target - len(have) - take})
+            added_keys += add
+            entry["added"] = len(add)
+        per_cell[label(cell)] = entry
+
+    added_rows = []
+    for k in sorted(added_keys):
+        p = pop_idx.loc[k]
+        added_rows.append({"repo": k[0], "number": k[1], "pr_url": p["pr_url"], "agent": p["agent"], "outcome": p["outcome"],
+                           "revised_basis": p["revised_basis"], "changes_requested_reviews": int(p["changes_requested_reviews"]),
+                           "stratum": stratum_of(p["agent"], p["outcome"]), "calibration": False})  # fmt: skip
+    parts = [kept[~kept.set_index(["repo", "number"]).index.isin(list(drop_keys))]]
+    if added_rows:
+        parts.append(pd.DataFrame(added_rows, columns=SAMPLE_COLS))
+    out = pd.concat(parts)
+    # replacement of dropped validation rows: seeded SRS among the added rows, same coder
+    repl: dict[tuple[str, int], str] = {}
+    wanted = sorted(dropped_val)
+    pick_n = min(len(wanted), len(added_keys))
+    picked = random.Random(f"{seed}:repair:validation").sample(sorted(added_keys), pick_n)
+    for k, v in zip(sorted(picked), wanted, strict=False):
+        repl[k] = v
+    out["calibration"] = [
+        bool(c) or (r, int(nn)) in repl
+        for r, nn, c in zip(out["repo"], out["number"], out["calibration"], strict=True)
+    ]
+    out = out.sort_values(["repo", "number"]).reset_index(drop=True)
+    arows = []
+    for r, nn in zip(out["repo"], out["number"], strict=True):
+        k = (r, int(nn))
+        if k in repl:
+            ro, v = "validation", repl[k]
+        else:
+            ro, v = role.get(k, ("llm_only", ""))
+        arows.append({"repo": r, "number": int(nn), "role": ro, "validator": v})
+    asg = pd.DataFrame(arows, columns=["repo", "number", "role", "validator"])
+    for k in sorted(added_keys):
+        ro, v = ("validation", repl[k]) if k in repl else ("llm_only", "")
+        log.append({"repo": k[0], "number": k[1], "action": "added",
+                    "reason": "replaces_dropped_validation_row" if k in repl else "deficit_in_stratum",
+                    "stratum": stratum_of(pop_idx.loc[k, "agent"], pop_idx.loc[k, "outcome"]), "role": ro, "validator": v})  # fmt: skip
+    logdf = pd.DataFrame(log, columns=["repo", "number", "action", "reason", "stratum", "role", "validator"])
+    info = {
+        "population_n": N,
+        "cochran_n0": CFG["z"] ** 2 * CFG["p"] * (1 - CFG["p"]) / CFG["margin"] ** 2,
+        "sample_n": n,
+        "take_all": n >= N,
+        "strata": strata,
+        "calibration_n": int(out["calibration"].sum()),
+        "sample_by_outcome": {o: int((out["outcome"] == o).sum()) for o in OUTCOMES},
+        "repair": {
+            "date": "2026-12-06",
+            "method": "stratified SRS repair (restrict to eligible units, extend by seeded SRS of the eligible non-sampled units)",
+            "sample_before": len(old),
+            "sample_after": len(out),
+            "dropped_not_in_population": int(
+                ((logdf["action"] == "dropped") & (logdf["reason"] == "not_in_population")).sum()
+            ),
+            "dropped_surplus": int(
+                ((logdf["action"] == "dropped") & (logdf["reason"] == "surplus_in_stratum")).sum()
+            ),
+            "added": len(added_keys),
+            "restratified": int((logdf["action"] == "restratified").sum()),
+            "validation_rows_dropped": len(dropped_val),
+            "validation_rows_replaced": len(repl),
+            "validation_rows_not_replaced": len(dropped_val) - len(repl),
+            "per_cell": per_cell,
+            "unresolved": unresolved,
+        },
+    }
+    return out, asg, info, logdf
+
+
+def cmd_repair_sample() -> dict:
+    """Repair rq2_sample.csv / rq2_assignment.csv after a population change (see `repair_sample`); also writes
+    the repair log, the change list of the human sheets (the sheets themselves are never touched) and the LLM
+    batch list of the added PRs (coding/llm_batches/batch_08.txt)."""
+    df = pd.read_csv(IN, low_memory=False)
+    pop, counts = build_population(df)
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    asg = pd.read_csv(D / "rq2_assignment.csv", keep_default_na=False)
+    old_pop = pd.read_csv(D / "rq2_population.csv.gz")
+    new_sample, new_asg, info, logdf = repair_sample(pop, sample, asg)
+    pop_before = {}
+    _, cells = plan_allocation(pop, info["sample_n"])
+    for r in old_pop.itertuples(index=False):
+        c = cell_of(r.agent, r.outcome, cells)
+        pop_before[f"{c[0]}/{c[1] or '*'}"] = pop_before.get(f"{c[0]}/{c[1] or '*'}", 0) + 1
+    for lab, e in info["repair"]["per_cell"].items():
+        e["population_before"] = pop_before.get(lab, 0)
+        e["population_after"] = int(
+            sum(
+                1
+                for r in pop.itertuples(index=False)
+                if f"{cell_of(r.agent, r.outcome, cells)[0]}/{cell_of(r.agent, r.outcome, cells)[1] or '*'}"
+                == lab
+            )
+        )
+    before = Counter(sample["stratum"])
+    after = Counter(new_sample["stratum"])
+    info["repair"]["per_stratum_sample"] = {
+        k: {"before": before.get(k, 0), "after": after.get(k, 0)} for k in sorted(set(before) | set(after))
+    }
+    info["repair"]["population_n_before"] = len(old_pop)
+    info["repair"]["sample_n_before_target"] = json.loads((D / "rq2_sampling.json").read_text("utf-8"))[
+        "sample_n"
+    ]
+    pop.to_csv(D / "rq2_population.csv.gz", index=False)
+    new_sample.to_csv(D / "rq2_sample.csv", index=False)
+    new_asg.to_csv(D / "rq2_assignment.csv", index=False)
+    (D / "rq2_sampling.json").write_text(json.dumps({"counts": counts, **info}, indent=2) + "\n", "utf-8")
+    logdf.to_csv(D / REPAIR_LOG, index=False)
+    v = logdf[logdf["role"] == "validation"]
+    ch = v[v["action"].isin(["dropped", "added"])].assign(
+        action=lambda d: d["action"].map({"dropped": "removed", "added": "added"})
+    )
+    (D / "coding").mkdir(exist_ok=True)
+    ch[["validator", "repo", "number", "action"]].sort_values(
+        ["validator", "action", "repo", "number"]
+    ).to_csv(D / "coding" / "sheet_changes.csv", index=False)
+    added = logdf[logdf["action"] == "added"]
+    if len(added):
+        LLM_BATCH_DIR.mkdir(parents=True, exist_ok=True)
+        paths = [f"data/analysis/rq2/packets/{_slug(r.repo, int(r.number))}.md" for r in added.itertuples()]
+        (LLM_BATCH_DIR / "batch_08.txt").write_text("\n".join(sorted(paths)) + "\n", "utf-8")
+    print(
+        json.dumps({k: v for k, v in info["repair"].items() if k not in ("per_cell", "per_stratum_sample")})
+    )
+    return info
+
+
+PACKET_SECTIONS = ("Follow-up commits", "Build/CI changes in follow-up commits")
+
+
+def packet_sections(text: str, names: tuple[str, ...] = PACKET_SECTIONS) -> dict[str, str]:
+    """Text of the named `## ` sections of an evidence packet."""
+    parts = re.split(r"(?m)^## ", text)
+    out = {}
+    for part in parts[1:]:
+        head, _, body = part.partition("\n")
+        if head.strip() in names:
+            out[head.strip()] = body.strip()
+    return out
+
+
+def cmd_recode_list(old_dir: Path) -> list[str]:
+    """Kept PRs (packet in `old_dir` and in the sample, not in batch_08) whose follow-up or build/CI section changed:
+    write their packet paths to coding/llm_batches/batch_09_recode.txt."""
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    added = set()
+    b8 = LLM_BATCH_DIR / "batch_08.txt"
+    if b8.exists():
+        added = {x.strip() for x in b8.read_text("utf-8").splitlines() if x.strip()}
+    changed = []
+    for r in sample.itertuples():
+        rel = f"data/analysis/rq2/packets/{_slug(r.repo, int(r.number))}.md"
+        old, new = old_dir / Path(rel).name, D / "packets" / Path(rel).name
+        if rel in added or not old.exists() or not new.exists():
+            continue
+        if packet_sections(old.read_text("utf-8")) != packet_sections(new.read_text("utf-8")):
+            changed.append(rel)
+    (LLM_BATCH_DIR / "batch_09_recode.txt").write_text(
+        "\n".join(changed) + ("\n" if changed else ""), "utf-8"
+    )
+    print(json.dumps({"recode": len(changed)}))
+    return changed
+
+
 # --- evidence ----------------------------------------------------------------------------------------------
 CHECK_NODE = (
     "nodes{__typename ... on CheckRun{name conclusion databaseId detailsUrl title summary "
     "annotations(first:%(ann)d){nodes{path annotationLevel title message}}} "
     "... on StatusContext{context state targetUrl}}"
 )
+
+
+COMMIT_PAGE_INFO = "pageInfo{hasNextPage endCursor}"
+COMMIT_FIELDS = "oid url messageHeadline authoredDate author{name user{login}}"
 
 
 def evidence_query(repo: str, number: int) -> str:
@@ -297,8 +586,7 @@ def evidence_query(repo: str, number: int) -> str:
         f"reviewThreads(first:{CFG['threads_page']}){{totalCount nodes{{isOutdated isResolved path line "
         f"comments(first:10){{nodes{{body {person}}}}}}}}} "
         f"comments(first:{CFG['comments_page']}){{totalCount nodes{{body createdAt {person}}}}} "
-        f"commits(first:{CFG['commits_page']}){{totalCount nodes{{commit{{oid url messageHeadline authoredDate "
-        "author{name user{login}}}}} "
+        f"commits(first:{CFG['commits_page']}){{totalCount {COMMIT_PAGE_INFO} nodes{{commit{{{COMMIT_FIELDS}}}}}}} "
         f"firstCommit: commits(first:1){{{commit_nodes}}} lastCommit: commits(last:1){{{commit_nodes}}}"
         "}}}"
     )
@@ -367,6 +655,9 @@ def normalise_evidence(pr: dict, repo: str, number: int, origin: str) -> dict:
     created = pr.get("createdAt") or ""
     split = followup_split(repo, number, created)
     commits = [n["commit"] for n in (pr.get("commits") or {}).get("nodes", [])]
+    parents = (
+        merge_commits.load_parent_counts()
+    )  # merge commits (>= 2 parents) are no follow-ups (decision 8)
     followups = [
         {
             "oid": c["oid"],
@@ -380,7 +671,9 @@ def normalise_evidence(pr: dict, repo: str, number: int, origin: str) -> dict:
         if split is not None
         and (authored := api_flatten.parse_time(c.get("authoredDate"))) is not None
         and authored > split
-        and not (c.get("messageHeadline") or c.get("message") or "").startswith("Merge ")
+        and not merge_commits.is_merge_commit(
+            parents.get(c["oid"]), c.get("messageHeadline") or (c.get("message") or "").split("\n")[0]
+        )
     ]
     reviews = [
         {
@@ -457,9 +750,34 @@ def fetch_graphql(repo: str, number: int) -> dict:
     pr = ((body.get("data") or {}).get("repository") or {}).get("pullRequest")
     if not pr:
         raise RuntimeError(f"no PR data for {repo}#{number}: {str(body.get('errors'))[:200]}")
+    # PRs with more than `commits_page` commits: follow the commit pages (a cut list lost late follow-ups)
+    owner, name = repo.split("/", 1)
+    c = pr["commits"]
+    for _ in range(CFG.get("max_commit_pages", 5)):
+        if not c["pageInfo"]["hasNextPage"]:
+            break
+        q = (
+            f'query{{repository(owner:"{owner}",name:"{name}"){{pullRequest(number:{number}){{'
+            f'commits(first:{CFG["commits_page"]}, after:"{c["pageInfo"]["endCursor"]}")'
+            f"{{{COMMIT_PAGE_INFO} nodes{{commit{{{COMMIT_FIELDS}}}}}}}}}}}}}"
+        )
+        more = graphql(q)["data"]["repository"]["pullRequest"]["commits"]
+        c["nodes"] += more["nodes"]
+        c["pageInfo"] = more["pageInfo"]
     rec = normalise_evidence(pr, repo, number, "graphql")
     rec["graphql_cost"] = ((body.get("data") or {}).get("rateLimit") or {}).get("cost")
     return rec
+
+
+def refresh_followups(ev: dict, raw_pr: dict) -> bool:
+    """Recompute the follow-up list (and commit oids) of a cached evidence record from the raw collection's
+    commit list (up to 250 commits, merges excluded by parent count; decision 8). The other evidence
+    (reviews, comments, checks) is kept. Returns True if the follow-up list changed."""
+    new = normalise_evidence(raw_pr, ev["repo"], ev["number"], ev["origin"])
+    changed = [c["oid"] for c in new["followup_commits"]] != [c["oid"] for c in ev["followup_commits"]]
+    ev["followup_commits"] = new["followup_commits"]
+    ev["commit_oids"] = sorted(set(ev["commit_oids"]) | set(new["commit_oids"]))
+    return changed
 
 
 def fetch_rest_annotations(run_id: int, repo: str) -> list[dict]:
@@ -1156,19 +1474,45 @@ def cmd_llm_batches(force: bool = False) -> None:
 
 
 def cmd_llm_collect(force: bool = False) -> None:
+    """Merge the batch outputs into coding_LLM.csv. Only rows of the current sample are kept (raw rows of PRs that
+    left the sample in the repair of decision 8 are skipped and counted); a PR coded in several batch files keeps its
+    row of the last file in name order (the re-coding batch batch_09_recode comes after batch_0x); a sampled PR
+    without any LLM row is an error."""
     out = CODING_DIR / f"coding_{CFG['llm_coder']}.csv"
     if out.exists() and not force:
         raise SystemExit(f"{out} exists; it is never overwritten (use --force to rebuild it)")
     files = sorted(LLM_RAW_DIR.glob("batch_*.jsonl"))
     if not files:
         raise SystemExit(f"no batch outputs in {LLM_RAW_DIR}")
-    llm = collect_llm(files, CFG["llm_model"], prompt_sha256())
-    errs = llm_errors(llm, pd.read_csv(D / "rq2_sample.csv"), prompt_sha256())
+    sample = pd.read_csv(D / "rq2_sample.csv")
+    llm, stat = restrict_to_sample(collect_llm(files, CFG["llm_model"], prompt_sha256()), sample)
+    print(json.dumps(stat))
+    errs = llm_errors(llm, sample, prompt_sha256())
     if errs:
         raise SystemExit("LLM outputs are invalid, nothing written: " + "; ".join(errs))
     out.parent.mkdir(parents=True, exist_ok=True)
     llm.to_csv(out, index=False)
     print(json.dumps({"written": str(out.relative_to(config.ROOT)), "rows": len(llm), "batches": len(files)}))
+
+
+def restrict_to_sample(llm: pd.DataFrame, sample: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Rows of the current sample only. collect_llm sorts by (repo, number) and keeps file order within a PR, so
+    the last duplicate is the latest batch file."""
+    want = {(r, int(n)) for r, n in zip(sample["repo"], sample["number"], strict=True)}
+    in_sample = pd.Series(
+        [(r, int(n)) in want for r, n in zip(llm["repo"], llm["number"], strict=True)], index=llm.index
+    )
+    kept = llm[in_sample]
+    dedup = kept.drop_duplicates(["repo", "number"], keep="last")
+    stat = {
+        "raw_rows": len(llm),
+        "skipped_not_sampled": int((~in_sample).sum()),
+        "superseded_duplicates": len(kept) - len(dedup),
+    }
+    missing = sorted(want - set(zip(dedup["repo"], dedup["number"].astype(int), strict=True)))
+    if missing:
+        raise SystemExit(f"{len(missing)} sampled PRs have no LLM row, e.g. {missing[0]}; code them first")
+    return dedup.reset_index(drop=True), stat
 
 
 def cmd_llm_check() -> None:
@@ -1962,6 +2306,8 @@ def main() -> None:
         "step",
         choices=[
             "sample",
+            "repair-sample",
+            "recode-list",
             "evidence",
             "assign",
             "diffs",
@@ -1974,6 +2320,7 @@ def main() -> None:
             "report",
         ],
     )
+    ap.add_argument("--old-packets", help="recode-list: directory with the packets before the regeneration")
     ap.add_argument("--phase", choices=PHASES, help="sheets: validation (blind) or review")
     ap.add_argument(
         "--force",
@@ -1993,6 +2340,12 @@ def main() -> None:
     a = ap.parse_args()
     if a.step == "sample":
         cmd_sample(a.force)
+    elif a.step == "repair-sample":
+        cmd_repair_sample()
+    elif a.step == "recode-list":
+        if not a.old_packets:
+            raise SystemExit("recode-list needs --old-packets DIR (packets before the regeneration)")
+        cmd_recode_list(Path(a.old_packets))
     elif a.step == "evidence":
         cmd_evidence(
             fetch=not a.offline, limit=a.limit, rest_annotations=a.rest_annotations, refresh=a.refresh

@@ -20,7 +20,8 @@ Definitions chosen here (everything else follows docs/protocol.md and the paper,
   effective trace -> `mixed` (EC3); else `hpr`. GraphQL reports bot logins without the `[bot]` suffix, so it
   is appended for Bot authors.
 - Commit lists: GitHub serves at most 250 commits per PR; `commits_capped` flags PRs with more (manual check).
-  Sync merges are left out of the first-commit / commit-share rule (as the git pilot's own range does).
+  Merge commits (>= 2 parents) are left out of the first-commit / commit-share rule (as the git pilot's
+  own range does).
 - EC1: `isDraft` is true on a closed PR (draft at close time; later conversions to ready are not EC1).
 - Closed only: state CLOSED or MERGED. Window: API `createdAt` (UTC date) within the study window.
 - CI state of a commit (check runs + legacy status contexts of `statusCheckRollup`, latest run per
@@ -37,8 +38,9 @@ Definitions chosen here (everything else follows docs/protocol.md and the paper,
   follow-up. The creation-anchored values stay as `*_since_creation` columns for a sensitivity check.
 - Follow-up commit: non-merge commit whose *author* date is later than the review anchor (author dates
   survive rebases; committer dates do not). The committer-date variant is kept as
-  `followup_commits_by_commit_date`. Sync merges (`Merge branch|remote-tracking branch|pull request ...`)
-  are never counted as follow-ups. Agent-marked follow-up: the commit has an effective coding-agent marker;
+  `followup_commits_by_commit_date`. Merge commits (>= 2 parents, decision 8;
+  `common.merge_commits`, regex only as a fallback) are never counted as follow-ups, whatever else they edit.
+  Agent-marked follow-up: the commit has an effective coding-agent marker;
   the rest is `other`. A PR without a row in review_anchor.csv gets NA for every follow-up-based measure.
 - Lines changed after the anchor: sum of additions + deletions of the follow-up commits. Initial size: lines
   of the other non-merge commits (authored at or before the anchor; `initial_lines`) and the number of
@@ -63,6 +65,7 @@ from pathlib import PurePosixPath
 import pandas as pd
 
 from agents_in_the_wild import config
+from agents_in_the_wild.common.merge_commits import PARENTS_CSV, STATS, is_merge_commit, load_parent_counts
 from agents_in_the_wild.heuristics.agents import (
     CODING_AGENT,
     REVIEW_ASSISTANT,
@@ -85,7 +88,6 @@ WIN_END = dt.date.fromisoformat(config.WINDOW_END)
 OK_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 FAIL_CONCLUSIONS = {"FAILURE", "TIMED_OUT"}
 OK_STATUS, FAIL_STATUS = {"SUCCESS"}, {"FAILURE", "ERROR"}
-SYNC_MERGE = re.compile(r"^Merge (branch|remote-tracking branch|pull request|commit|tag)\b", re.IGNORECASE)
 DEPS_FILES = {"go.mod", "go.sum", "go.work", "go.work.sum", "pom.xml"}
 DEPS_TITLE = re.compile(r"\b(bump|upgrade|update|pin|renovate)\b|\bdeps?\b|dependenc", re.IGNORECASE)
 OTHER_FOOTERS = re.compile(
@@ -111,8 +113,10 @@ def api_login(actor: dict | None) -> str:
 
 
 # --- commits -----------------------------------------------------------------------------------------
-def commit_record(node: dict, markers: AgentMarkers) -> dict:
-    """API commit in the shape of a scan commit record (so classify.effective_hits applies unchanged)."""
+def commit_record(node: dict, markers: AgentMarkers, parent_counts: dict[str, int] | None = None) -> dict:
+    """API commit in the shape of a scan commit record (so classify.effective_hits applies unchanged).
+
+    `is_merge`: >= 2 parents (`common.merge_commits.is_merge_commit`; `parent_counts` maps oid -> count)."""
     c = node["commit"]
     a, k = c.get("author") or {}, c.get("committer") or {}
     msg = c.get("message") or ""
@@ -132,7 +136,8 @@ def commit_record(node: dict, markers: AgentMarkers) -> dict:
         "committer_date": c.get("committedDate"),
         "additions": c.get("additions") or 0,
         "deletions": c.get("deletions") or 0,
-        "is_sync_merge": bool(SYNC_MERGE.match(c.get("messageHeadline") or "")),
+        "parent_count": (parent_counts or {}).get(c["oid"]),
+        "is_merge": is_merge_commit((parent_counts or {}).get(c["oid"]), c.get("messageHeadline")),
         "marker_hits": [asdict(h) for h in dict.fromkeys(hits)],
         "copilot_review_suggestion": markers.is_copilot_review_suggestion(info),
     }
@@ -161,9 +166,9 @@ def pr_level_hits(pr: dict, markers: AgentMarkers) -> list[tuple[str, MarkerHit]
 def label_pr(pr: dict, commits: list[dict], threshold: str, markers: AgentMarkers, bots: BotDetector) -> dict:
     """Final author type of one PR (see module docstring)."""
     pr_hits = pr_level_hits(pr, markers)
-    # sync merges (main merged into the branch) are not part of the author's own work: the git pilot's own
+    # merge commits (main merged into the branch) are not part of the author's own work: the git pilot's own
     # range leaves them out of the first-commit / commit-share rule as well
-    commits = [c for c in commits if not c["is_sync_merge"]] or commits
+    commits = [c for c in commits if not c["is_merge"]] or commits
     coding_pr = [(b, h) for b, h in pr_hits if h.tool_kind == CODING_AGENT]
     review_pr = [(b, h) for b, h in pr_hits if h.tool_kind == REVIEW_ASSISTANT]
     n = len(commits)
@@ -352,10 +357,11 @@ def flatten_pr(
     markers=None,
     bots=None,
     anchor: dict | None = CREATED_ANCHOR,
+    parent_counts: dict[str, int] | None = None,
 ) -> dict:
     markers, bots = markers or default_markers(), bots or default_bots()
     pr, flags = rec["pr"], rec["flags"]
-    commits = [commit_record(n, markers) for n in pr["commits"]["nodes"]]
+    commits = [commit_record(n, markers, parent_counts) for n in pr["commits"]["nodes"]]
     created, _closed, merged_at = (
         parse_time(pr["createdAt"]),
         parse_time(pr["closedAt"]),
@@ -445,7 +451,7 @@ def flatten_pr(
         row[f"ci_{tag}_required_failed"] = st["required_failed"]
     row["failed_check_runs_last"] = row["ci_last_failed_runs"]
     # revision effort: anchored at the review anchor (decision 7) and, as a sensitivity check, at creation
-    real = [c for c in commits if not c["is_sync_merge"]]
+    real = [c for c in commits if not c["is_merge"]]
     scan_commits = (scan or {}).get("commits", {})
     row.update(anchor_basis=(anchor or {}).get("anchor_basis"))
     row.update(revision_measures(real, scan_commits, scan is not None, split_time(anchor, created), ""))
@@ -471,6 +477,9 @@ def flatten_all() -> pd.DataFrame:
     git = git[git["in_scope"]]
     markers, bots = default_markers(), default_bots()
     anchors = load_anchors()
+    parent_counts = load_parent_counts()
+    if not parent_counts:
+        raise SystemExit(f"{PARENTS_CSV} is missing: run `make mining-parents` first")
     rows = []
     missing = 0
     for f in sorted(API_DIR.glob("*.jsonl")):
@@ -486,8 +495,9 @@ def flatten_all() -> pd.DataFrame:
             gr = g.loc[r["number"]].to_dict() if r["number"] in g.index else None
             anchor = anchors.get((repo, r["number"]))
             missing += anchor is None
-            rows.append(flatten_pr(repo, r, gr, scan.get(r["number"]), markers, bots, anchor))
+            rows.append(flatten_pr(repo, r, gr, scan.get(r["number"]), markers, bots, anchor, parent_counts))
     print(f"PRs without a review_anchor.csv row (NA follow-up measures): {missing}")
+    print(f"merge decisions: {dict(STATS)} (fallback_regex = commits without a parent count)")
     return pd.DataFrame(rows)
 
 

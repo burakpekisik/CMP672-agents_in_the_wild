@@ -222,3 +222,24 @@ def test_batch_query_contains_aliases_and_rate_limit():
     q = api_collect.batch_query("o", "r", [3, 9])
     assert "rateLimit{cost remaining resetAt}" in q and "p3: pullRequest(number:3)" in q
     assert "p9: pullRequest(number:9)" in q and "isRequired(pullRequestNumber:9)" in q
+
+
+def test_merge_by_parent_count_not_by_message():
+    from agents_in_the_wild.heuristics.agents import default_markers
+    from agents_in_the_wild.mining.api_flatten import commit_record
+
+    c = [
+        gcommit("a1"),
+        gcommit("a2", authored="2026-03-01T13:00:00Z", adds=5, dels=5),
+        gcommit("m1", subject="Merge main into fix", authored="2026-03-01T14:00:00Z", adds=900),
+        gcommit("m2", subject="Merge branch 'main' into fix", authored="2026-03-01T15:00:00Z", adds=7),
+    ]
+    rec = {"pr": pr_node(c), "flags": {"commits_truncated": False}, "number": 7}
+    parents = {"a1": 1, "a2": 1, "m1": 2, "m2": 1}  # m2 has a merge message but one parent
+    row = flatten_pr("o/r", rec, None, None, parent_counts=parents)
+    assert row["lines_changed_after"] == 18
+    assert row["followup_commits"] == 2  # a2 and m2; m1 is a merge
+    node = c[2]
+    assert commit_record(node, default_markers(), parents)["is_merge"] is True
+    assert commit_record(c[3], default_markers(), parents)["is_merge"] is False
+    assert commit_record(c[3], default_markers(), {})["is_merge"] is True  # unknown count: regex fallback

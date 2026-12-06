@@ -661,3 +661,172 @@ def test_followups_use_review_anchor(dirs, monkeypatch):
         "c3"
     ]  # c2 is work before ready: not a follow-up
     assert anchored("never_ready") == []
+
+
+def test_followups_exclude_merges_by_parent_count(dirs, monkeypatch):
+    from agents_in_the_wild.common import merge_commits
+
+    pr = graphql_pr()
+    for oid, head in (("m1", "Merge trunk into codex/x"), ("m2", "Merge branch 'main'"), ("c4", "real fix")):
+        pr["commits"]["nodes"].append(
+            {"commit": {"oid": oid, "authoredDate": "2026-03-05T00:00:00Z", "messageHeadline": head}}
+        )
+    monkeypatch.setattr(
+        merge_commits, "load_parent_counts", lambda path=None: {"m1": 2, "m2": 1, "c4": 1, "c2": 1}
+    )
+    monkeypatch.setattr(rq2, "_ANCHORS", {("o/r", 1): {"anchor_basis": "created", "anchor_at": None}})
+    ids = [c["oid"] for c in rq2.normalise_evidence(pr, "o/r", 1, "graphql")["followup_commits"]]
+    assert ids == ["c2", "m2", "c4"]  # m1 has two parents; m2 has a merge message but one parent
+    monkeypatch.setattr(merge_commits, "load_parent_counts", lambda path=None: {})
+    ids = [c["oid"] for c in rq2.normalise_evidence(pr, "o/r", 1, "graphql")["followup_commits"]]
+    assert ids == ["c2", "m1", "c4"]  # unknown counts: only the old regex applies (m2 matches it)
+
+
+def _pop(n_rej=40, n_rev=60):
+    rows = []
+    for i in range(n_rej + n_rev):
+        rev = i >= n_rej
+        rows.append(
+            {
+                "repo": "o/r",
+                "number": i + 1,
+                "pr_url": f"u{i + 1}",
+                "agent": "copilot",
+                "outcome": "revised" if rev else "rejected",
+                "revised_basis": "buildci_followup" if rev else "",
+                "changes_requested_reviews": 0,
+            }  # fmt: skip
+        )
+    return pd.DataFrame(rows)
+
+
+def test_repair_sample_keeps_eligible_rows_and_replaces_validation(monkeypatch):
+    monkeypatch.setitem(
+        rq2.CFG, "margin", 0.15
+    )  # small target so the synthetic population samples a part of it
+    pop = _pop()
+    sample, _ = rq2.draw_sample(pop)
+    asg = rq2.assign_validation(sample)
+    val = asg[asg["role"] == "validation"]
+    assert len(val) >= 3
+    gone_val = [int(x) for x in val["number"].head(2)]  # two validation rows become ineligible
+    gone_other = [int(x) for x in asg[asg["role"] == "llm_only"]["number"].head(3)]
+    new_pop = pop[~pop["number"].isin(gone_val + gone_other)].reset_index(drop=True)
+    new_sample, new_asg, info, log = rq2.repair_sample(new_pop, sample, asg)
+    keys = set(new_sample["number"])
+    assert not keys & set(gone_val + gone_other)
+    assert keys <= set(new_pop["number"])
+    kept_before = set(sample["number"]) - set(gone_val + gone_other)
+    assert (
+        kept_before <= keys
+    )  # every eligible sampled PR is kept (target did not shrink below the kept count)
+    # calibration flag and assignment of kept rows unchanged
+    old = asg.set_index("number")
+    for r in new_asg.itertuples():
+        if r.number in kept_before:
+            assert (r.role, r.validator) == (old.loc[r.number, "role"], old.loc[r.number, "validator"])
+    # dropped validation rows replaced for the same coders
+    assert sorted(new_asg[new_asg["role"] == "validation"]["validator"]) == sorted(val["validator"])
+    assert (
+        info["repair"]["validation_rows_replaced"] == 2
+        and info["repair"]["validation_rows_not_replaced"] == 0
+    )
+    assert len(new_sample) == info["sample_n"]
+    assert set(log["action"]) >= {"dropped", "added"}
+    # deterministic
+    again = rq2.repair_sample(new_pop, sample, asg)
+    assert again[0].equals(new_sample) and again[1].equals(new_asg)
+    # idempotent: repairing the repaired sample changes nothing
+    s2, a2, i2, l2 = rq2.repair_sample(new_pop, new_sample, new_asg)
+    assert s2.equals(new_sample) and a2.equals(new_asg) and len(l2) == 0
+
+
+def test_repair_drops_surplus_only_among_non_validation_rows(monkeypatch):
+    monkeypatch.setitem(rq2.CFG, "margin", 0.15)
+    pop = _pop()
+    sample, _ = rq2.draw_sample(pop)
+    asg = rq2.assign_validation(sample)
+    # a much smaller population shrinks the allocation: surplus rows must be dropped, validation rows kept
+    small = pop[pop["number"].isin(set(sample["number"]))].head(40).reset_index(drop=True)
+    new_sample, new_asg, info, log = rq2.repair_sample(small, sample, asg)
+    dropped_surplus = log[log["reason"] == "surplus_in_stratum"]
+    assert (dropped_surplus["role"] == "llm_only").all()
+    still_val = set(asg[asg["role"] == "validation"]["number"]) & set(small["number"])
+    assert still_val <= set(new_sample["number"])
+
+
+def test_restrict_llm_rows_to_sample():
+    llm = pd.DataFrame({"repo": ["o/r"] * 4, "number": [1, 2, 3, 1], "primary_code": list("abcd")})
+    sample = pd.DataFrame({"repo": ["o/r", "o/r"], "number": [1, 2]})
+    out, stat = rq2.restrict_to_sample(llm, sample)
+    assert stat == {"raw_rows": 4, "skipped_not_sampled": 1, "superseded_duplicates": 1}
+    assert out.set_index("number")["primary_code"].to_dict() == {1: "d", 2: "b"}  # last row of a PR wins
+    with pytest.raises(SystemExit, match="no LLM row"):
+        rq2.restrict_to_sample(llm, pd.DataFrame({"repo": ["o/r"], "number": [9]}))
+
+
+def test_packet_sections_and_recode_list(dirs, monkeypatch):
+    a = "# t\n\n## Follow-up commits\n\nx1\n\n## Build/CI changes in follow-up commits\n\n(none)\n\n## PR description\n\nd\n"
+    b = a.replace("x1", "x1\nm2")
+    assert rq2.packet_sections(a) == {
+        "Follow-up commits": "x1",
+        "Build/CI changes in follow-up commits": "(none)",
+    }
+    assert rq2.packet_sections(a) != rq2.packet_sections(b)
+    assert rq2.packet_sections(a) == rq2.packet_sections(
+        a.replace("\nd\n", "\nother\n")
+    )  # other sections ignored
+    monkeypatch.setattr(rq2, "LLM_BATCH_DIR", rq2.D / "coding" / "llm_batches")
+    rq2.LLM_BATCH_DIR.mkdir(parents=True)
+    pd.DataFrame({"repo": ["o/r"] * 3, "number": [1, 2, 3]}).to_csv(rq2.D / "rq2_sample.csv", index=False)
+    old = dirs / "old"
+    old.mkdir()
+    (rq2.D / "packets").mkdir()
+    for n, (o, nw) in {1: (a, a), 2: (a, b), 3: (a, b)}.items():
+        (old / f"o__r__{n}.md").write_text(o)
+        (rq2.D / "packets" / f"o__r__{n}.md").write_text(nw)
+    (rq2.LLM_BATCH_DIR / "batch_08.txt").write_text(
+        "data/analysis/rq2/packets/o__r__3.md\n"
+    )  # added: not recoded
+    assert rq2.cmd_recode_list(old) == ["data/analysis/rq2/packets/o__r__2.md"]
+
+
+def test_refresh_followups_from_raw_commits(dirs, monkeypatch):
+    from agents_in_the_wild.common import merge_commits
+
+    raw = graphql_pr()
+    raw["commits"]["nodes"].append(
+        {
+            "commit": {
+                "oid": "m1",
+                "authoredDate": "2026-03-05T00:00:00Z",
+                "messageHeadline": "Merge main into x",
+            }
+        }
+    )
+    raw["commits"]["nodes"].append(
+        {"commit": {"oid": "c9", "authoredDate": "2026-03-06T00:00:00Z", "messageHeadline": "late real"}}
+    )
+    monkeypatch.setattr(merge_commits, "load_parent_counts", lambda path=None: {"m1": 2, "c9": 1, "c2": 1})
+    monkeypatch.setattr(rq2, "_ANCHORS", {})
+    ev = rq2.normalise_evidence(graphql_pr(), "o/r", 1, "graphql")
+    ev["commit_oids"] = ["c1", "c2"]
+    assert rq2.refresh_followups(ev, raw) is True
+    assert [c["oid"] for c in ev["followup_commits"]] == ["c2", "c9"] and "c9" in ev["commit_oids"]
+    assert rq2.refresh_followups(ev, raw) is False
+
+
+def test_fetch_graphql_follows_commit_pages(monkeypatch):
+    first = graphql_pr()
+    first["commits"].update(totalCount=3, pageInfo={"hasNextPage": True, "endCursor": "k"})
+    pages = [
+        {"data": {"repository": {"pullRequest": first}}},
+        {"data": {"repository": {"pullRequest": {"commits": {
+            "pageInfo": {"hasNextPage": False, "endCursor": None},
+            "nodes": [{"commit": {"oid": "c3", "authoredDate": "2026-03-09T00:00:00Z", "messageHeadline": "x"}}],
+        }}}}},
+    ]  # fmt: skip
+    monkeypatch.setattr(rq2, "graphql", lambda q: pages.pop(0))
+    monkeypatch.setattr(rq2, "_ANCHORS", {})
+    ev = rq2.fetch_graphql("o/r", 1)
+    assert [c["oid"] for c in ev["followup_commits"]] == ["c2", "c3"]
