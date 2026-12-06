@@ -110,7 +110,7 @@ class FakeCollector:
 
     def run(self, query, repo, kind, n):
         self.calls += 1
-        more = self.endless or self.calls < 2
+        more = self.endless
         node = {"__typename": "ConvertToDraftEvent", "createdAt": f"2026-03-0{self.calls}T00:00:00Z"}
         page = {"pageInfo": {"hasNextPage": more, "endCursor": "c"}, "nodes": [node]}
         return {"data": {"repository": {"pullRequest": {"timelineItems": page}}}}
