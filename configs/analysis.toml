@@ -27,6 +27,7 @@ human_coders = ["A", "B", "C"]     # adjudication rotates A->B, B->C, C->A
 llm_coder = "LLM"
 llm_model = "claude-sonnet-5-5"
 llm_prompt_file = "docs/tasks/full/RQ2_LLM_PROMPT.md"
+review_llm_only = false            # decision 0003: skip additional human review outside the validation subset
 spot_check_share = 0.10            # share (ceil) of the non-low-confidence LLM-only rows reviewed by a human
 # Evidence extraction caps (keep sheets readable and below the Excel cell limit of 32,767 characters).
 cell_max_chars = 3000

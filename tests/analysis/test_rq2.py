@@ -291,6 +291,32 @@ def test_kappa_human_vs_llm():
     assert len(dis) == 37 and (dis["adjudicator"] != dis["validator"]).all()
 
 
+def test_documented_blank_is_excluded_from_agreement_and_final_counts(dirs):
+    s = sample_frame(n=6, n_cal=3)
+    asg = rq2.assign_validation(s)
+    llm = llm_frame(s)
+    val = human_frame(s, asg)
+    blank = val["number"] == 1
+    val.loc[blank, "primary_code"] = ""
+    assert rq2.kappa_report(val, llm, 3)["passed"] is None
+    val.loc[blank, ["repo", "number", "validator"]].assign(reason="no applicable code").to_csv(
+        rq2.D / "rq2_validation_abstentions.csv", index=False
+    )
+
+    abstained = rq2.validation_abstentions(asg, val)
+    report = rq2.kappa_report(val, llm, 3, len(abstained))
+    assert report["passed"] and report["n_pairs"] == 2 and report["n_abstained"] == 1
+    final = rq2.resolve_final(s, asg, llm, pd.DataFrame(), val, None, None, abstained)
+    row = final[final["number"] == 1].iloc[0]
+    assert row["source"] == "validation_abstained" and row["primary"] == ""
+    summary = rq2.build_summary(final, None, {}, report)
+    assert summary["coding"]["complete"] and summary["coding"]["coded_n"] == 5
+
+    val.loc[blank, "primary_code"] = "no_evidence"
+    with pytest.raises(SystemExit, match="must match blank decisions"):
+        rq2.validation_abstentions(asg, val)
+
+
 def test_final_precedence():
     s = sample_frame(n=12, n_cal=6)
     asg = rq2.assign_validation(s)
@@ -406,6 +432,7 @@ def test_packets_only_for_existing_evidence_and_resumable(dirs):
 
 
 def test_sheets_validation_blind_and_review_shows_llm(dirs, monkeypatch):
+    monkeypatch.setitem(rq2.CFG, "review_llm_only", True)
     view = rq2.evidence_view
     # archived CI-log excerpts start with "== run ..."; they must be stored as text, not as Excel formulas
     monkeypatch.setattr(rq2, "evidence_view", lambda row: view(row) | {"log_excerpt": "== run 1 (CI) @ abc"})
@@ -470,9 +497,32 @@ def test_sheets_validation_blind_and_review_shows_llm(dirs, monkeypatch):
     assert "NOT AVAILABLE" in (rq2.R / "rq2_report.md").read_text()
 
 
-def test_report_stops_when_kappa_below_threshold(dirs):
-    s = sample_frame(n=20, n_cal=6)
+def test_disabled_additional_review_uses_llm_codes_even_with_old_review_files(dirs, monkeypatch):
+    monkeypatch.setitem(rq2.CFG, "review_llm_only", False)
+    s = sample_frame(n=6, n_cal=3)
+    asg = rq2.assign_validation(s)
     s.to_csv(rq2.D / "rq2_sample.csv", index=False)
+    asg.to_csv(rq2.D / "rq2_assignment.csv", index=False)
+    llm = llm_frame(s).assign(prompt_sha256=rq2.prompt_sha256())
+    rq2.CODING_DIR.mkdir()
+    llm.to_csv(rq2.CODING_DIR / "coding_LLM.csv", index=False)
+    old = asg.loc[asg["role"] == "llm_only", ["repo", "number"]].head(1)
+    old.assign(reason="low_confidence", reviewer="A").to_csv(rq2.D / "rq2_review_assignment.csv", index=False)
+    old.assign(review_decision="override", primary_code="no_evidence", secondary_code="", new_code="").to_csv(
+        rq2.CODING_DIR / "review_A.csv", index=False
+    )
+
+    final = rq2.final_codes()
+    assert set(final.loc[final["number"] > 3, "source"]) == {"llm_accepted"}
+    assert set(final.loc[final["number"] > 3, "primary"]) == {"domain_knowledge"}
+    assert set(final.loc[final["number"] <= 3, "source"]) == {"pending_validation"}
+    assert rq2.spot_check_stats(final)["agreement_pct"] is None
+
+
+def test_failed_kappa_stops_llm_report_and_exports_remaining_blind_sheets(dirs):
+    s = sample_frame(n=20, n_cal=5)
+    s.to_csv(rq2.D / "rq2_sample.csv", index=False)
+    s[["repo", "number"]].to_csv(rq2.D / "rq2_evidence_index.csv", index=False)
     (rq2.D / "rq2_sampling.json").write_text(json.dumps({"counts": {}}))
     rq2.assign_validation(s).to_csv(rq2.D / "rq2_assignment.csv", index=False)
     llm = llm_frame(s)
@@ -496,6 +546,27 @@ def test_report_stops_when_kappa_below_threshold(dirs):
         v.to_csv(rq2.CODING_DIR / f"coding_{c}.csv", index=False)
     with pytest.raises(SystemExit, match="falls back to full human coding"):
         rq2.cmd_report()
+    assert not (rq2.D / "rq2_final_codes.csv").exists()
+    rq2.cmd_kappa()
+    assert not (rq2.D / "rq2_adjudication.csv").exists()
+
+    rq2.cmd_sheets("human")
+    remaining = rq2.read_codes(rq2.D / "rq2_human_assignment.csv")
+    assert remaining["number"].is_unique
+    assert set(remaining["number"]) == set(asg.loc[asg["role"] == "llm_only", "number"])
+    loads = (
+        remaining["coder"].value_counts() + asg.loc[asg["role"] == "validation", "validator"].value_counts()
+    )
+    assert loads.max() - loads.min() == 1
+    source = rq2.CODING_DIR / "human_A.xlsx"
+    wb = load_workbook(source)
+    head = [cell.value for cell in wb["Coding"][1]]
+    assert head == [rq2.SHEET_COLS[c][0] for c in rq2.sheet_columns("validation")]
+    assert wb["Coding"].max_row - 1 == (remaining["coder"] == "A").sum()
+    wb["Coding"].cell(2, head.index("PRIMARY CODE") + 1).value = "no_evidence"
+    wb.save(source)
+    wb.close()
+    assert rq2.import_sheet("A", "human")["coded"] == 1
 
 
 def test_report_without_coding_says_not_available(dirs):

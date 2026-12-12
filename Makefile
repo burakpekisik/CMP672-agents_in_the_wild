@@ -115,6 +115,10 @@ analysis-rq2-llm-check:  ## F6: validate coding_LLM.csv (rows, codebook, confide
 analysis-rq2-sheets-validation:  ## F6: blind validation sheets of the human coders (.xlsx never overwritten) + import
 	$(PY) -m agents_in_the_wild.analysis.rq2 sheets --phase validation
 
+.PHONY: analysis-rq2-sheets-human
+analysis-rq2-sheets-human:  ## RQ2: export and import blind full human coding sheets after failed validation
+	$(PY) -m agents_in_the_wild.analysis.rq2 sheets --phase human
+
 analysis-rq2-sheets-review:  ## F6: review assignment + review sheets showing the LLM code (needs coding_LLM.csv) + import
 	$(PY) -m agents_in_the_wild.analysis.rq2 sheets --phase review
 
