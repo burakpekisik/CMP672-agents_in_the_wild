@@ -1,0 +1,70 @@
+{
+  "n_validation": 74,
+  "n_pairs": 72,
+  "n_abstained": 2,
+  "kappa_min": 0.6,
+  "complete": true,
+  "overall": 0.6549520766773164,
+  "per_human": {
+    "A": {
+      "n": 23,
+      "kappa": 0.6737588652482269,
+      "percent_agreement": 73.91304347826086
+    },
+    "B": {
+      "n": 25,
+      "kappa": 0.7169811320754716,
+      "percent_agreement": 76.0
+    },
+    "C": {
+      "n": 24,
+      "kappa": 0.5653923541247485,
+      "percent_agreement": 62.5
+    }
+  },
+  "per_code": {
+    "toolchain_environment": {
+      "n_human": 6,
+      "n_llm": 10,
+      "kappa": 0.4418604651162788
+    },
+    "multi_step_planning": {
+      "n_human": 9,
+      "n_llm": 12,
+      "kappa": 0.6111111111111112
+    },
+    "domain_knowledge": {
+      "n_human": 10,
+      "n_llm": 11,
+      "kappa": 0.7213622291021673
+    },
+    "abandoned_no_review": {
+      "n_human": 7,
+      "n_llm": 6,
+      "kappa": 0.9154929577464792
+    },
+    "duplicate_alternative": {
+      "n_human": 6,
+      "n_llm": 6,
+      "kappa": 0.8181818181818181
+    },
+    "unwanted_reviewer_misalignment": {
+      "n_human": 15,
+      "n_llm": 16,
+      "kappa": 0.7123287671232876
+    },
+    "project_policy": {
+      "n_human": 2,
+      "n_llm": 1,
+      "kappa": 0.6603773584905673
+    },
+    "no_evidence": {
+      "n_human": 17,
+      "n_llm": 20,
+      "kappa": 0.6008064516129032
+    }
+  },
+  "passed": true,
+  "percent_agreement_primary": 70.83333333333334,
+  "disagreements": 21
+}

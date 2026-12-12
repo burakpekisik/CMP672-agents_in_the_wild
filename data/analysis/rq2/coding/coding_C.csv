@@ -1,25 +1,25 @@
 pr_url,repo,number,agent,outcome,primary_code,secondary_code,build_error_type,new_code,note
-https://github.com/aldinokemal/go-whatsapp-web-multidevice/pull/679,aldinokemal/go-whatsapp-web-multidevice,679,codex,revised,,,,,
-https://github.com/apache/shenyu/pull/6902,apache/shenyu,6902,claude_code,revised,,,,,
-https://github.com/chsami/Microbot/pull/1840,chsami/Microbot,1840,claude_code,rejected,,,,,
-https://github.com/devantler-tech/ksail/pull/3081,devantler-tech/ksail,3081,copilot,revised,,,,,
-https://github.com/devantler-tech/platform/pull/1393,devantler-tech/platform,1393,copilot,revised,,,,,
-https://github.com/ethereum-optimism/optimism/pull/20033,ethereum-optimism/optimism,20033,claude_code,rejected,,,,,
-https://github.com/github/gh-aw/pull/12358,github/gh-aw,12358,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/16765,github/gh-aw,16765,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/45907,github/gh-aw,45907,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/47923,github/gh-aw,47923,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/55039,github/gh-aw,55039,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/57087,github/gh-aw,57087,copilot,revised,,,,,
-https://github.com/go-gitea/gitea/pull/37749,go-gitea/gitea,37749,claude_code,revised,,,,,
-https://github.com/kairos-io/kairos/pull/4511,kairos-io/kairos,4511,claude_code,revised,,,,,
-https://github.com/milvus-io/milvus/pull/50918,milvus-io/milvus,50918,claude_code,rejected,,,,,
-https://github.com/openshift/hypershift/pull/9738,openshift/hypershift,9738,claude_code,revised,,,,,
-https://github.com/pingcap/tidb/pull/71211,pingcap/tidb,71211,codex,revised,,,,,
-https://github.com/projectcalico/calico/pull/13034,projectcalico/calico,13034,claude_code,revised,,,,,
-https://github.com/projectdiscovery/nuclei/pull/7109,projectdiscovery/nuclei,7109,openhands,rejected,,,,,
-https://github.com/questdb/questdb/pull/6943,questdb/questdb,6943,claude_code,revised,,,,,
-https://github.com/rios0rios0/pipelines/pull/682,rios0rios0/pipelines,682,claude_code,revised,,,,,
-https://github.com/stackrox/stackrox/pull/20512,stackrox/stackrox,20512,claude_code,revised,,,,,
-https://github.com/stackrox/stackrox/pull/20619,stackrox/stackrox,20619,claude_code,rejected,,,,,
-https://github.com/vaadin/flow/pull/23532,vaadin/flow,23532,claude_code,revised,,,,,
+https://github.com/aldinokemal/go-whatsapp-web-multidevice/pull/679,aldinokemal/go-whatsapp-web-multidevice,679,codex,revised,unwanted_reviewer_misalignment,,,,"İnsan (aldinokemal) ""remove this file in PR"" demiş."
+https://github.com/apache/shenyu/pull/6902,apache/shenyu,6902,claude_code,revised,,,,non-build/CI code improvements requested,L sütunu boş ve insan (Aias00) pom.xml değişikliklerini onaylamış ama ek düzeltmeler istemiş.
+https://github.com/chsami/Microbot/pull/1840,chsami/Microbot,1840,claude_code,rejected,abandoned_no_review,,,,M'deki tüm mesajları Claude yazmış. Bot dışında bir insan yorumu göremedim.
+https://github.com/devantler-tech/ksail/pull/3081,devantler-tech/ksail,3081,copilot,revised,domain_knowledge,,build_misconfiguration,,İnsan (devantler) review thread'indeki önerinin uygulanmasını istemiş; Copilot test-pages.yaml'daki paths filtresine workflow'un kendi yolunu (.github/workflows/test-pages.yaml) eklemeyi unuttuğu için 3128589d commit'iyle düzeltmiş.
+https://github.com/devantler-tech/platform/pull/1393,devantler-tech/platform,1393,copilot,revised,domain_knowledge,,build_misconfiguration,,PR açılış sebebi sürüm hatası revizyon kısmında yapılandırma hataları düzeltilmiş.
+https://github.com/ethereum-optimism/optimism/pull/20033,ethereum-optimism/optimism,20033,claude_code,rejected,abandoned_no_review,,,,M sütunu boş
+https://github.com/github/gh-aw/pull/12358,github/gh-aw,12358,copilot,revised,,,,non-build/CI code additions requested,
+https://github.com/github/gh-aw/pull/16765,github/gh-aw,16765,copilot,rejected,no_evidence,,,,İnsan (pelikhan) Copilot'a komut vermiş. En sonda bir check test yapılsa da kapanışa dair bir bilgi bulamadım.
+https://github.com/github/gh-aw/pull/45907,github/gh-aw,45907,copilot,rejected,toolchain_environment,,unavailable_dependency_resource,,Firewall çalışma sırasında traces.example.com domain'ini engellemiş.
+https://github.com/github/gh-aw/pull/47923,github/gh-aw,47923,copilot,revised,multi_step_planning,unwanted_reviewer_misalignment,,,
+https://github.com/github/gh-aw/pull/55039,github/gh-aw,55039,copilot,revised,no_evidence,,,,
+https://github.com/github/gh-aw/pull/57087,github/gh-aw,57087,copilot,revised,,,,non build/CI code errors found,
+https://github.com/go-gitea/gitea/pull/37749,go-gitea/gitea,37749,claude_code,revised,toolchain_environment,,toolchain_mismatch,,
+https://github.com/kairos-io/kairos/pull/4511,kairos-io/kairos,4511,claude_code,revised,unwanted_reviewer_misalignment,,,,insan (mudler) no_format alanını doğrudan silmek yerine deprecation uyarısıyla desteklemeyi ve kullanılmayan mapstructure tag'lerini kaldırmayı istemiş.
+https://github.com/milvus-io/milvus/pull/50918,milvus-io/milvus,50918,claude_code,rejected,no_evidence,,,,
+https://github.com/openshift/hypershift/pull/9738,openshift/hypershift,9738,claude_code,revised,,,,non build/CI code errors found,
+https://github.com/pingcap/tidb/pull/71211,pingcap/tidb,71211,codex,revised,no_evidence,,,,
+https://github.com/projectcalico/calico/pull/13034,projectcalico/calico,13034,claude_code,revised,duplicate_alternative,,,,
+https://github.com/projectdiscovery/nuclei/pull/7109,projectdiscovery/nuclei,7109,openhands,rejected,duplicate_alternative,,,,"""Closing as superseded"""
+https://github.com/questdb/questdb/pull/6943,questdb/questdb,6943,claude_code,revised,unwanted_reviewer_misalignment,,,,İnsan (bluestreak01) yeni recursive metodun kaldırılıp mevcut iterative metodunun kullanılmasını istemiş.
+https://github.com/rios0rios0/pipelines/pull/682,rios0rios0/pipelines,682,claude_code,revised,no_evidence,,,,
+https://github.com/stackrox/stackrox/pull/20512,stackrox/stackrox,20512,claude_code,revised,domain_knowledge,,,,
+https://github.com/stackrox/stackrox/pull/20619,stackrox/stackrox,20619,claude_code,rejected,abandoned_no_review,,,,
+https://github.com/vaadin/flow/pull/23532,vaadin/flow,23532,claude_code,revised,multi_step_planning,,,,

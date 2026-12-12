@@ -1,0 +1,22 @@
+repo,number,validator,adjudicator,human_primary,human_secondary,human_new_code,human_note,llm_primary,llm_secondary
+Azure/AgentBaker,9581,A,B,unwanted_reviewer_misalignment,,,,no_evidence,
+github/gh-aw,38506,A,B,project_policy,,,,domain_knowledge,
+github/gh-aw,46047,A,B,multi_step_planning,toolchain_environment,,,toolchain_environment,
+go-musicfox/go-musicfox,602,A,B,toolchain_environment,,,,no_evidence,
+stolostron/multicluster-global-hub,2274,A,B,no_evidence,,,,toolchain_environment,
+stolostron/multicluster-global-hub,2630,A,B,domain_knowledge,,,,toolchain_environment,
+StarRocks/starrocks,73260,B,C,unwanted_reviewer_misalignment,multi_step_planning,,,multi_step_planning,
+StarRocks/starrocks,79342,B,C,new_code,,backport merge conflict resolution,,no_evidence,
+apache/iceberg,16796,B,C,no_evidence,,,Reviewer (laskoviymishka) iki düzeltme istemiş ama sonrasında PR'ın neden kapandığına dair kapanış sebebi yazılmamış.,unwanted_reviewer_misalignment,
+github/gh-aw,56267,B,C,no_evidence,,,,toolchain_environment,
+liquibase/liquibase,7948,B,C,multi_step_planning,,,İnsan (jandroav) kodun doğru olduğunu ancak merge sırasının yanlış olduğunu belirtmiş.,no_evidence,
+projectcalico/calico,12195,B,C,multi_step_planning,toolchain_environment,,PR performans iyileştirmesi için açılmış ama agent CI dosyalarına eklemeyi unuttuğu şeyler var.,toolchain_environment,multi_step_planning
+apache/shenyu,6902,C,A,new_code,,non-build/CI code improvements requested,L sütunu boş ve insan (Aias00) pom.xml değişikliklerini onaylamış ama ek düzeltmeler istemiş.,unwanted_reviewer_misalignment,multi_step_planning
+github/gh-aw,12358,C,A,new_code,,non-build/CI code additions requested,,multi_step_planning,
+github/gh-aw,45907,C,A,toolchain_environment,,,Firewall çalışma sırasında traces.example.com domain'ini engellemiş.,no_evidence,
+github/gh-aw,57087,C,A,new_code,,non build/CI code errors found,,no_evidence,
+openshift/hypershift,9738,C,A,new_code,,non build/CI code errors found,,no_evidence,
+pingcap/tidb,71211,C,A,no_evidence,,,,unwanted_reviewer_misalignment,
+projectcalico/calico,13034,C,A,duplicate_alternative,,,,unwanted_reviewer_misalignment,multi_step_planning
+stackrox/stackrox,20512,C,A,domain_knowledge,,,,toolchain_environment,multi_step_planning
+stackrox/stackrox,20619,C,A,abandoned_no_review,,,,toolchain_environment,

@@ -1,26 +1,26 @@
 pr_url,repo,number,agent,outcome,primary_code,secondary_code,build_error_type,new_code,note
-https://github.com/Azure/azure-dev/pull/9825,Azure/azure-dev,9825,copilot,revised,,,,,
-https://github.com/DataDog/datadog-operator/pull/3385,DataDog/datadog-operator,3385,claude_code,revised,,,,,
-https://github.com/StarRocks/starrocks/pull/73260,StarRocks/starrocks,73260,claude_code,revised,,,,,
-https://github.com/StarRocks/starrocks/pull/76250,StarRocks/starrocks,76250,claude_code,rejected,,,,,
-https://github.com/StarRocks/starrocks/pull/79342,StarRocks/starrocks,79342,claude_code,revised,,,,,
-https://github.com/apache/iceberg/pull/16796,apache/iceberg,16796,claude_code,rejected,,,,,
-https://github.com/bytechefhq/bytechef/pull/5655,bytechefhq/bytechef,5655,multiple,rejected,,,,,
-https://github.com/cloudposse/atmos/pull/2578,cloudposse/atmos,2578,claude_code,revised,,,,,
-https://github.com/databricks/cli/pull/6800,databricks/cli,6800,codex,rejected,,,,,
-https://github.com/devantler-tech/ksail/pull/4468,devantler-tech/ksail,4468,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/10948,github/gh-aw,10948,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/15136,github/gh-aw,15136,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/19614,github/gh-aw,19614,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/23476,github/gh-aw,23476,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/33944,github/gh-aw,33944,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/36221,github/gh-aw,36221,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/42638,github/gh-aw,42638,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/45989,github/gh-aw,45989,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/48505,github/gh-aw,48505,copilot,rejected,,,,,
-https://github.com/github/gh-aw/pull/53733,github/gh-aw,53733,copilot,revised,,,,,
-https://github.com/github/gh-aw/pull/56267,github/gh-aw,56267,copilot,revised,,,,,
-https://github.com/liquibase/liquibase/pull/7948,liquibase/liquibase,7948,claude_code,revised,,,,,
-https://github.com/projectcalico/calico/pull/12195,projectcalico/calico,12195,claude_code,revised,,,,,
-https://github.com/rudderlabs/rudder-server/pull/7226,rudderlabs/rudder-server,7226,claude_code,rejected,,,,,
-https://github.com/shopware/shopware-cli/pull/1261,shopware/shopware-cli,1261,copilot,revised,,,,,
+https://github.com/Azure/azure-dev/pull/9825,Azure/azure-dev,9825,copilot,revised,multi_step_planning,,dependency_version_conflict,,
+https://github.com/DataDog/datadog-operator/pull/3385,DataDog/datadog-operator,3385,claude_code,revised,multi_step_planning,,dependency_version_conflict,,
+https://github.com/StarRocks/starrocks/pull/73260,StarRocks/starrocks,73260,claude_code,revised,unwanted_reviewer_misalignment,multi_step_planning,,,
+https://github.com/StarRocks/starrocks/pull/76250,StarRocks/starrocks,76250,claude_code,rejected,duplicate_alternative,,,,"İnsan (kevincai) ""close this one, use the original auto backport PR."" şeklinde not düşmüş ve başka bir PR tercih etmiş"
+https://github.com/StarRocks/starrocks/pull/79342,StarRocks/starrocks,79342,claude_code,revised,,,,backport merge conflict resolution,
+https://github.com/apache/iceberg/pull/16796,apache/iceberg,16796,claude_code,rejected,no_evidence,,,,Reviewer (laskoviymishka) iki düzeltme istemiş ama sonrasında PR'ın neden kapandığına dair kapanış sebebi yazılmamış.
+https://github.com/bytechefhq/bytechef/pull/5655,bytechefhq/bytechef,5655,multiple,rejected,duplicate_alternative,,,,"İnsan (ivicac) ""Superseded by #5656"" demiş ve aynı commit'leri içerdiği için onunla değiştirildiğini söylemiş."
+https://github.com/cloudposse/atmos/pull/2578,cloudposse/atmos,2578,claude_code,revised,toolchain_environment,,unavailable_dependency_resource,,Codecov aracının indirme anahtarı 404 hatası verdiği için insanın (osterman) test.yml dosyasında kurulumu PyPI üzerinden yapacak şekilde (use_pypi: true) değiştirmesi.
+https://github.com/databricks/cli/pull/6800,databricks/cli,6800,codex,rejected,project_policy,,,,Reviewer (caroline-db) kodu genel olarak onaylamış ama CI testleri için başka bir metod uygulanması gerektiğini söylemiş.
+https://github.com/devantler-tech/ksail/pull/4468,devantler-tech/ksail,4468,copilot,revised,domain_knowledge,,build_misconfiguration,,ci.yaml dosyasındaki filtre baştan yanlış yazılmış. Sonraki commit'lerde bu yanlış kaldırılmış.
+https://github.com/github/gh-aw/pull/10948,github/gh-aw,10948,copilot,revised,unwanted_reviewer_misalignment,,,,İnsan (mnkiefer)fazla dosyanın gereksiz yere değiştirildiğini söyleyip Copilot'tan sadece gerekli değişikliklerin tutulmasını istemiş.
+https://github.com/github/gh-aw/pull/15136,github/gh-aw,15136,copilot,rejected,abandoned_no_review,,,,Herhangi bir bilgilendirme yok
+https://github.com/github/gh-aw/pull/19614,github/gh-aw,19614,copilot,rejected,no_evidence,,,,İnsan (pelikhan) PR'ın neden kapatıldığına dair bir açıklama vermemiş.
+https://github.com/github/gh-aw/pull/23476,github/gh-aw,23476,copilot,revised,domain_knowledge,,build_misconfiguration,,Copilot ekleme yaparken bazı şeyleri unutmuş ve kırılan CI adımlarının ardından bunları sonraki commit'lerde düzeltmiş.
+https://github.com/github/gh-aw/pull/33944,github/gh-aw,33944,copilot,revised,unwanted_reviewer_misalignment,,,,"Agent erişim hatasını aşmak için dosya yolunu workspace içine taşımış, ancak insan (pelikhan) bu yaklaşım yerine başka bir yaklaşım istemiş."
+https://github.com/github/gh-aw/pull/36221,github/gh-aw,36221,copilot,revised,no_evidence,,,,revizyon gerekçesini bulamadım.
+https://github.com/github/gh-aw/pull/42638,github/gh-aw,42638,copilot,rejected,unwanted_reviewer_misalignment,,,,
+https://github.com/github/gh-aw/pull/45989,github/gh-aw,45989,copilot,revised,no_evidence,,,,2 adet bug bulunmuş ama PR revizyon sebebine dair bilgi göremedim.
+https://github.com/github/gh-aw/pull/48505,github/gh-aw,48505,copilot,rejected,no_evidence,,,,Kapanış sebebi belirtilmemiş.
+https://github.com/github/gh-aw/pull/53733,github/gh-aw,53733,copilot,revised,multi_step_planning,,build_misconfiguration,,
+https://github.com/github/gh-aw/pull/56267,github/gh-aw,56267,copilot,revised,no_evidence,,,,
+https://github.com/liquibase/liquibase/pull/7948,liquibase/liquibase,7948,claude_code,revised,multi_step_planning,,,,İnsan (jandroav) kodun doğru olduğunu ancak merge sırasının yanlış olduğunu belirtmiş.
+https://github.com/projectcalico/calico/pull/12195,projectcalico/calico,12195,claude_code,revised,multi_step_planning,toolchain_environment,build_misconfiguration,,PR performans iyileştirmesi için açılmış ama agent CI dosyalarına eklemeyi unuttuğu şeyler var.
+https://github.com/rudderlabs/rudder-server/pull/7226,rudderlabs/rudder-server,7226,claude_code,rejected,duplicate_alternative,,,,"İnsan (ItsSudip)  ""changes already landed in master"" demiş ve buna gerek yok demiş."
+https://github.com/shopware/shopware-cli/pull/1261,shopware/shopware-cli,1261,copilot,revised,domain_knowledge,,dependency_version_conflict,,İnsan (shyim) go.mod'da go-phplint'i v0.2.1'e güncelleyip lint hatalarını düzeltmiş.
