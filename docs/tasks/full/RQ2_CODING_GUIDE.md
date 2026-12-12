@@ -52,21 +52,28 @@ Roles: the LLM coder (`LLM`) and three human coders A, B, C. Every human works o
    `make analysis-rq2-llm-collect` merges them into `data/analysis/rq2/coding/coding_LLM.csv`
    (columns repo, number, primary_code, secondary_code, confidence, rationale, evidence_quote, model, prompt_sha256)
    and refuses to write an invalid file; `make analysis-rq2-llm-check` verifies it again.
-2. **Validation set.** `make analysis-rq2-assign` splits the 75 calibration rows (the seeded 20% of the frozen sample)
-   disjointly among A, B, C (25 each; seeded shuffle, round-robin) into `rq2_assignment.csv`.
-3. **Blind human coding.** `make analysis-rq2-sheets-validation` creates `coding_<X>.xlsx` with only your 25 rows. The sheet
+2. **Validation set.** `make analysis-rq2-assign` splits the calibration rows (the seeded 20% of the frozen sample)
+   disjointly among A, B, C into `rq2_assignment.csv`. The repaired sample assigns 74 rows (25, 25 and 24).
+3. **Blind human coding.** `make analysis-rq2-sheets-validation` creates `coding_<X>.xlsx` with your assigned rows. The sheet
    does not show the LLM's codes: do not look them up. Edit only the yellow columns (PRIMARY CODE, Secondary code, Build error
    type, New code, Note); codes come from drop-downs. Save as `.xlsx` and run the same make target again: it copies the codes
    into `coding_<X>.csv` and never overwrites a sheet that exists.
 4. **Agreement.** `make analysis-rq2-kappa` computes Cohen's kappa human vs LLM on the primary code over the validation rows
    (overall: the decision statistic; per human coder and per code presence: informational) and writes `rq2_kappa.json`,
    `rq2_disagreements.csv`. **Rule: overall kappa >= 0.6.** If it is lower, the LLM-assisted design is not accepted and the
-   study falls back to full human coding; `make analysis-rq2-report` stops with that message.
-5. **Adjudication.** When all 75 validation rows are coded, the kappa step writes the template `rq2_adjudication.csv` (never
-   overwritten) with one row per disagreement (human primary != LLM primary) and an `adjudicator` column: a *different*
-   human by rotation, A's rows by B, B's by C, C's by A. The adjudicator fills `final_primary` / `final_secondary` (and
-   `note`) after seeing both the human and the LLM code.
-6. **Review of the other 299 PRs.** `make analysis-rq2-sheets-review` (needs a valid `coding_LLM.csv`) writes
+   study falls back to full human coding. Keep the completed blind validation codes and run
+   `make analysis-rq2-sheets-human` for the remaining PRs. This creates `rq2_human_assignment.csv` and
+   `human_<X>.xlsx`, with a seeded split that accounts for the validation workload. Use the same blind coding
+   rules and rerun the target to import the filled sheets. The LLM review and adjudication steps apply when
+   validation passes.
+   The two documented abstentions are excluded from agreement and final reason counts. See
+   [the decision record](../../decisions/0002-rq2-validation-abstentions.md).
+5. **Adjudication.** When validation passes, the kappa step writes `rq2_adjudication.csv` with one row per disagreement
+   (human primary differs from LLM primary). A different human resolves it by rotation, A's rows by B, B's by C, C's by A.
+   Fill `final_primary` or `final_new_code` for an inductive reason, with an optional `final_secondary` and `note`.
+6. **Optional review of the other PRs.** The analysis uses LLM codes directly for PRs outside validation. [Coding outside validation](../../decisions/0003-rq2-no-additional-review.md)
+
+   When enabled, `make analysis-rq2-sheets-review` writes
    `rq2_review_assignment.csv`: every PR the LLM coded with `confidence = low`, plus a seeded spot-check of 10% (rounded up) of
    the remaining PRs, split disjointly and evenly among A, B, C. Your sheet `review_<X>.xlsx` shows the LLM code, confidence,
    rationale and quote next to the evidence. Fill **REVIEW DECISION**: `agree` (leave the code columns empty) or `override`

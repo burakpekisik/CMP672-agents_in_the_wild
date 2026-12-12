@@ -3,9 +3,10 @@
 Research code for **"Do AI Agents Fail in the Wild? An Empirical Study of AI Agents vs. Humans in Build and
 CI Tasks"** (CMP 672 – Research Methods in Software Engineering, Hacettepe University).
 
-The current stage is a **git-only feasibility pilot**: it estimates whether enough agent-authored and
-human-authored build/CI pull requests exist in Java/Go repositories, and validates the classification rules
-before the full GitHub API mining. Definitions are in [docs/protocol.md](docs/protocol.md).
+The study began with a Git feasibility pilot and continued with GitHub API collection and analysis of agent-authored
+and human-authored build/CI pull requests in Java and Go repositories.
+[Study protocol](docs/protocol.md) · [RQ1 findings](docs/findings/rq1.md) · [RQ2 findings](docs/findings/rq2.md) ·
+[Manuscript writing notes](docs/findings/manuscript-notes.md)
 
 ## Quickstart
 
@@ -28,12 +29,13 @@ src/agents_in_the_wild/  installable package
   common/                helpers shared by all stages
   heuristics/            build/CI file, agent-marker and bot matchers
   pilot/                 git-only pilot pipeline (T02–T07)
-  mining/  analysis/     later stages (not started)
+  mining/                Git candidate scan and GitHub API collection
+  analysis/              RQ1 comparisons and RQ2 reason coding
 tests/                   unit tests, mirroring the package
 data/<stage>/            raw/ and processed/ data per stage (see data/README.md)
 validation/<stage>/      manual verification sheets and API cross-checks
 reports/                 environment.txt, open_questions.md, reports/<stage>/ outputs
-docs/                    protocol, decision records (ADRs), task specifications
+docs/                    findings, protocol, decision records (ADRs), task specifications
 external/                pinned third-party clone (ignored, recreated by `make setup`)
 ```
 
