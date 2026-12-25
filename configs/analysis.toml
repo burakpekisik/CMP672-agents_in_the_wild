@@ -17,7 +17,10 @@ rscript_timeout_s = 600
 exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of the APRs of the first scan)
 
 [robustness]                       # make analysis-rq1-robustness
+bootstrap_reps = 10000             # repository (cluster) bootstrap replicates
+bootstrap_seed = 672
 workers = 6                        # glmer fits run in parallel
+rscript_timeout_s = 3600           # random-slope fits are slower than the main models
 
 [rq2]
 # Sample size (Cochran with finite-population correction) and frozen-sample parameters (paper, Section III-B6).

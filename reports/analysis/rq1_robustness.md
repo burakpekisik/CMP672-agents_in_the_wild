@@ -6,13 +6,55 @@ Variants: `main` = published analysis set; `without_largest_repo` = without `git
 
 ## Mixed models (APR vs. HPR)
 
-Same covariates and repository random intercept as the main models.
+Same covariates as the main models. With a random slope the odds ratio is the effect in an average repository; the slope test asks whether the effect differs between repositories (likelihood ratio).
 
-| Variant | Outcome | n | Repos | OR [95% CI] | p | Converged |
-|---|---|---|---|---|---|---|
-| main | merged | 66490 | 424 | 0.934 [0.869, 1.004] | 0.066 | True |
-| main | ci_last_pass | 55605 | 424 | 1.183 [1.113, 1.258] | <0.001 | True |
-| main | buildci_changed_review | 65882 | 424 | 1.277 [1.212, 1.345] | <0.001 | True |
-| without_largest_repo | merged | 59072 | 423 | 0.915 [0.851, 0.984] | 0.017 | True |
-| without_largest_repo | ci_last_pass | 51776 | 423 | 1.187 [1.115, 1.263] | <0.001 | True |
-| without_largest_repo | buildci_changed_review | 58465 | 423 | 1.284 [1.219, 1.354] | <0.001 | True |
+| Variant | Outcome | Random part | n | Repos | OR [95% CI] | p | Slope SD | Slope test p | Converged |
+|---|---|---|---|---|---|---|---|---|---|
+| main | merged | intercept | 66490 | 424 | 0.934 [0.869, 1.004] | 0.066 |  |  | True |
+| main | merged | slope | 66490 | 424 | 1.004 [0.884, 1.142] | 0.946 | 0.81 | <0.001 | True |
+| main | ci_last_pass | intercept | 55605 | 424 | 1.183 [1.113, 1.258] | <0.001 |  |  | True |
+| main | ci_last_pass | slope | 55605 | 424 | 1.052 [0.947, 1.168] | 0.345 | 0.56 | <0.001 | True |
+| main | buildci_changed_review | intercept | 65882 | 424 | 1.277 [1.212, 1.345] | <0.001 |  |  | True |
+| main | buildci_changed_review | slope | 65882 | 424 | 1.260 [1.164, 1.364] | <0.001 | 0.44 | <0.001 | True |
+| without_largest_repo | merged | intercept | 59072 | 423 | 0.915 [0.851, 0.984] | 0.017 |  |  | True |
+| without_largest_repo | merged | slope | 59072 | 423 | 0.998 [0.877, 1.134] | 0.971 | 0.81 | <0.001 | True |
+| without_largest_repo | ci_last_pass | intercept | 51776 | 423 | 1.187 [1.115, 1.263] | <0.001 |  |  | True |
+| without_largest_repo | ci_last_pass | slope | 51776 | 423 | 1.051 [0.945, 1.168] | 0.360 | 0.56 | <0.001 | True |
+| without_largest_repo | buildci_changed_review | intercept | 58465 | 423 | 1.284 [1.219, 1.354] | <0.001 |  |  | True |
+| without_largest_repo | buildci_changed_review | slope | 58465 | 423 | 1.269 [1.172, 1.375] | <0.001 | 0.44 | <0.001 | True |
+
+## Repository clustering, all metrics
+
+Cliff's delta, for binary metrics the rate difference; 95% intervals from 10000 repository bootstrap replicates. Stratified = within-repository comparison only.
+
+### main (22578 APRs, 44363 HPRs, 424 repositories)
+
+| Metric | Pooled [95% CI] | Stratified [95% CI] |
+|---|---|---|
+| ci_first_pass | 0.013 [-0.035, 0.064] | 0.016 [-0.017, 0.049] |
+| ci_last_pass | 0.019 [-0.018, 0.061] | 0.022 [-0.007, 0.056] |
+| failed_checks_last | -0.019 [-0.061, 0.019] | -0.026 [-0.061, 0.002] |
+| merged | 0.024 [-0.000, 0.044] | -0.008 [-0.020, 0.005] |
+| followup_commits | 0.030 [-0.027, 0.120] | 0.089 [0.059, 0.121] |
+| followup_commits_agent | 0.407 [0.375, 0.441] | 0.393 [0.359, 0.428] |
+| followup_commits_other | -0.282 [-0.347, -0.194] | -0.202 [-0.228, -0.177] |
+| lines_changed_after | 0.046 [-0.003, 0.123] | 0.088 [0.060, 0.118] |
+| buildci_changed_review | 0.053 [0.035, 0.076] | 0.043 [0.030, 0.056] |
+| review_comments | 0.104 [0.031, 0.159] | 0.066 [0.038, 0.092] |
+| time_to_merge_h | -0.230 [-0.379, -0.018] | 0.075 [0.035, 0.120] |
+
+### without_largest_repo (15375 APRs, 44148 HPRs, 423 repositories)
+
+| Metric | Pooled [95% CI] | Stratified [95% CI] |
+|---|---|---|
+| ci_first_pass | 0.020 [-0.027, 0.069] | 0.017 [-0.018, 0.050] |
+| ci_last_pass | 0.036 [0.004, 0.068] | 0.023 [-0.007, 0.059] |
+| failed_checks_last | -0.039 [-0.068, -0.008] | -0.027 [-0.064, 0.003] |
+| merged | 0.015 [-0.005, 0.036] | -0.009 [-0.021, 0.004] |
+| followup_commits | 0.081 [0.033, 0.133] | 0.090 [0.058, 0.122] |
+| followup_commits_agent | 0.407 [0.367, 0.448] | 0.393 [0.358, 0.429] |
+| followup_commits_other | -0.219 [-0.252, -0.185] | -0.200 [-0.227, -0.175] |
+| lines_changed_after | 0.085 [0.038, 0.135] | 0.089 [0.060, 0.119] |
+| buildci_changed_review | 0.059 [0.038, 0.080] | 0.043 [0.029, 0.057] |
+| review_comments | 0.061 [0.021, 0.101] | 0.062 [0.035, 0.088] |
+| time_to_merge_h | -0.065 [-0.123, -0.001] | 0.061 [0.028, 0.096] |

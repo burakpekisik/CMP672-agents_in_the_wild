@@ -2,8 +2,11 @@
 
 Usage: python -m agents_in_the_wild.analysis.rq1_robustness   (or: make analysis-rq1-robustness)
 
-Fits the mixed model of the paper, (1 | repo) with the same covariates, also for buildci_changed_review, with and
-without the largest APR repository. merged and ci_last_pass are refitted next to it to check the reproduction.
+1. Mixed models for merged, ci_last_pass and buildci_changed_review, each with a repository random intercept
+   and with a random author-type slope, (1 + author_type | repo).
+2. Repository clustering for all 11 metrics: the pooled effect with a repository (cluster) bootstrap interval, and
+   a repository-stratified effect that compares APRs and HPRs only within the same repository.
+3. The same analyses without the largest APR repository.
 
 Outputs: reports/analysis/rq1_robustness.json, rq1_robustness.md.
 """
@@ -15,7 +18,9 @@ import datetime as dt
 import json
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 import pandas as pd
+from scipy import stats
 
 from agents_in_the_wild import config
 from agents_in_the_wild.analysis import rq1
@@ -25,14 +30,85 @@ RESPONSES = ("merged", "ci_last_pass", "buildci_changed_review")
 OUT = config.ANALYSIS_REPORTS
 
 
+# --- repository clustering ----------------------------------------------------------------------------
+def metric_values(data: pd.DataFrame, key: str, col: str) -> pd.DataFrame:
+    """Rows of one metric (repo, group, v) under the same restrictions as rq1.compare_all."""
+    v = data[col]
+    if key == "failed_checks_last":
+        v = v.where(data["ci_last_checks"] > 0)
+    if key == "time_to_merge_h":
+        v = v.where(data["merged"])
+    out = pd.DataFrame({"repo": data["repo"], "group": data["group"], "v": v.astype(float)})
+    return out[out["v"].notna()]
+
+
+def dominance(d: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """D[i, j] = #(APR of repo i > HPR of repo j) - #(APR of i < HPR of j), and the APR / HPR counts per repo."""
+    codes, repos = pd.factorize(d["repo"], sort=True)
+    v, is_apr = d["v"].to_numpy(), (d["group"] == "apr").to_numpy()
+    k = len(repos)
+    av, ac = v[is_apr], codes[is_apr]
+    hv, hc = v[~is_apr], codes[~is_apr]
+    D = np.zeros((k, k))
+    for j in range(k):
+        ys = np.sort(hv[hc == j])
+        if len(ys):
+            less_than_x = np.searchsorted(ys, av, side="left")
+            more_than_x = len(ys) - np.searchsorted(ys, av, side="right")
+            D[:, j] = np.bincount(ac, weights=less_than_x - more_than_x, minlength=k)
+    return D, np.bincount(ac, minlength=k).astype(float), np.bincount(hc, minlength=k).astype(float)
+
+
+def clustered_effects(d: pd.DataFrame, reps: int, seed: int) -> dict:
+    """Cliff's delta (for a binary metric: the rate difference), pooled and repository-stratified.
+
+    Repositories are resampled with replacement. The stratified effect averages the within-repository deltas with
+    weights n_apr * n_hpr / (n_apr + n_hpr), so differences between repositories cannot contribute to it.
+    """
+    D, na, nh = dominance(d)
+    both = (na > 0) & (nh > 0)
+    pairs = np.where(both, na * nh, 1.0)
+    within = np.where(both, np.diag(D) / pairs, 0.0)
+    w_strat = np.where(both, na * nh / np.maximum(na + nh, 1.0), 0.0)
+    k = len(na)
+    W = np.random.default_rng(seed).multinomial(k, np.full(k, 1 / k), size=reps).astype(float)
+    pooled = ((W @ D) * W).sum(axis=1) / ((W @ na) * (W @ nh))
+    strat = (W @ (w_strat * within)) / (W @ w_strat)
+
+    def pack(point: float, boot: np.ndarray) -> dict:
+        lo, hi = np.percentile(boot, [2.5, 97.5])
+        return {"effect": float(point), "lo": float(lo), "hi": float(hi)}
+
+    return {
+        "n_repos": k,
+        "n_repos_both": int(both.sum()),
+        "pooled": pack(D.sum() / (na.sum() * nh.sum()), pooled),
+        "stratified": pack((w_strat * within).sum() / w_strat.sum(), strat),
+    }
+
+
 # --- models -------------------------------------------------------------------------------------------
-def fit(data: pd.DataFrame, response: str) -> dict:
+def fit(data: pd.DataFrame, response: str, slope: bool) -> dict:
     frame, info = rq1.model_frame(data, response)
-    return {**rq1.run_glmer(frame, info["ref_assoc"]), **info}
+    m = rq1.run_glmer(
+        frame,
+        info["ref_assoc"],
+        random_slope="author_type" if slope else None,
+        timeout_s=CFG["rscript_timeout_s"],
+    )
+    return {**m, **info}
 
 
 def author_effect(m: dict) -> dict | None:
     return next((c for c in m.get("coefficients", []) if c["term"] == "author_typeapr"), None)
+
+
+def slope_test(intercept: dict, slope: dict) -> dict | None:
+    """Likelihood-ratio test of the random slope: 50:50 mixture of chi2(1) and chi2(2) (variance on the boundary)."""
+    if "log_lik" not in intercept or "log_lik" not in slope:
+        return None
+    x = max(0.0, 2 * (slope["log_lik"] - intercept["log_lik"]))
+    return {"chi2": x, "p": float(0.5 * stats.chi2.sf(x, 1) + 0.5 * stats.chi2.sf(x, 2))}
 
 
 # --- output -------------------------------------------------------------------------------------------
@@ -51,22 +127,47 @@ def report(s: dict) -> str:
         "",
         "## Mixed models (APR vs. HPR)",
         "",
-        "Same covariates and repository random intercept as the main models.",
+        "Same covariates as the main models. With a random slope the odds ratio is the effect in an average repository; "
+        "the slope test asks whether the effect differs between repositories (likelihood ratio).",
         "",
-        "| Variant | Outcome | n | Repos | OR [95% CI] | p | Converged |",
-        "|---|---|---|---|---|---|---|",
+        "| Variant | Outcome | Random part | n | Repos | OR [95% CI] | p | Slope SD | Slope test p | Converged |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for v, b in s["variants"].items():
         for r in RESPONSES:
-            m = b["models"][r]["intercept"]
-            c = author_effect(m)
-            if c is None:
-                md.append(f"| {v} | {r} | | | not fitted: {m.get('error')} | | False |")
-                continue
-            md.append(
-                f"| {v} | {r} | {m['n']} | {m['n_repos']} | {c['or']:.3f} [{c['or_lo']:.3f}, {c['or_hi']:.3f}] | "
-                f"{_p(c['p'])} | {m['converged']} |"
-            )
+            for kind in ("intercept", "slope"):
+                m = b["models"][r][kind]
+                c = author_effect(m)
+                if c is None:
+                    md.append(f"| {v} | {r} | {kind} | | | not fitted: {m.get('error')} | | | | False |")
+                    continue
+                sd = f"{m['slope_variance'] ** 0.5:.2f}" if kind == "slope" else ""
+                lrt = b["models"][r].get("slope_test")
+                lrt_p = _p(lrt["p"]) if kind == "slope" and lrt else ""
+                md.append(
+                    f"| {v} | {r} | {kind} | {m['n']} | {m['n_repos']} | {c['or']:.3f} [{c['or_lo']:.3f}, "
+                    f"{c['or_hi']:.3f}] | {_p(c['p'])} | {sd} | {lrt_p} | {m['converged']} |"
+                )
+    md += [
+        "",
+        "## Repository clustering, all metrics",
+        "",
+        f"Cliff's delta, for binary metrics the rate difference; 95% intervals from {CFG['bootstrap_reps']} repository "
+        "bootstrap replicates. Stratified = within-repository comparison only.",
+    ]
+    for v, b in s["variants"].items():
+        md += [
+            "",
+            f"### {v} ({b['n_apr']} APRs, {b['n_hpr']} HPRs, {b['n_repos']} repositories)",
+            "",
+            "| Metric | Pooled [95% CI] | Stratified [95% CI] |",
+            "|---|---|---|",
+        ]
+        for key, c in b["clustered"].items():
+            cells = [
+                f"{c[t]['effect']:.3f} [{c[t]['lo']:.3f}, {c[t]['hi']:.3f}]" for t in ("pooled", "stratified")
+            ]
+            md.append(f"| {key} | {cells[0]} | {cells[1]} |")
     return "\n".join(md) + "\n"
 
 
@@ -84,17 +185,39 @@ def main() -> None:
             "n_apr": len(apr),
             "n_hpr": len(hpr),
             "n_repos": int(d["repo"].nunique()),
+            "metrics": rq1.compare_all(apr, hpr),
+            "clustered": {
+                key: clustered_effects(
+                    metric_values(d, key, col), CFG["bootstrap_reps"], CFG["bootstrap_seed"]
+                )
+                for key, _, _, col, _ in rq1.METRICS
+            },
             "models": {r: {} for r in RESPONSES},
         }
+        print("clustered effects done:", v, flush=True)
 
     def job(args):
-        v, r = args
-        m = fit(sets[v], r)
-        s["variants"][v]["models"][r]["intercept"] = m
-        print(v, r, "converged:", m.get("converged"), m.get("error", ""), flush=True)
+        v, r, slope = args
+        m = fit(sets[v], r, slope)
+        s["variants"][v]["models"][r]["slope" if slope else "intercept"] = m
+        c = author_effect(m)
+        print(
+            v,
+            r,
+            "slope" if slope else "intercept",
+            c and [round(c[k], 4) for k in ("or", "or_lo", "or_hi", "p")],
+            "converged:",
+            m.get("converged"),
+            m.get("error", ""),
+            flush=True,
+        )
 
+    jobs = [(v, r, slope) for slope in (True, False) for v in sets for r in RESPONSES]
     with ThreadPoolExecutor(CFG["workers"]) as ex:
-        list(ex.map(job, [(v, r) for v in sets for r in RESPONSES]))
+        list(ex.map(job, jobs))
+    for b in s["variants"].values():
+        for r in RESPONSES:
+            b["models"][r]["slope_test"] = slope_test(b["models"][r]["intercept"], b["models"][r]["slope"])
     s = rq1._clean(s)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "rq1_robustness.json").write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8")

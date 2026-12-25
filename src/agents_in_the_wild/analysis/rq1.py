@@ -284,7 +284,14 @@ def model_frame(data: pd.DataFrame, response: str) -> tuple[pd.DataFrame, dict]:
     return frame, {"preparation": notes, "ref_assoc": ref}
 
 
-def run_glmer(frame: pd.DataFrame, ref_assoc: str, retry_maxfun: int | None = None) -> dict:
+def run_glmer(
+    frame: pd.DataFrame,
+    ref_assoc: str,
+    retry_maxfun: int | None = None,
+    random_slope: str | None = None,
+    timeout_s: int | None = None,
+) -> dict:
+    """Fit y ~ fixed + (1 | repo), or (1 + random_slope | repo) when a predictor is named."""
     spec = {
         "fixed": [
             "author_type",
@@ -295,13 +302,17 @@ def run_glmer(frame: pd.DataFrame, ref_assoc: str, retry_maxfun: int | None = No
         ],
         "factors": {"author_type": "hpr", "change_category": "build", "author_association": ref_assoc},
     }
+    if random_slope:
+        spec["random_slope"] = random_slope
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
         frame.to_csv(t / "data.csv", index=False)
         (t / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
         cmd = ["Rscript", str(R_SCRIPT), str(t / "data.csv"), str(t / "spec.json"), str(t / "out.json")]
         cmd.append(str(retry_maxfun or MODEL_CFG["retry_maxfun"]))
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=MODEL_CFG["rscript_timeout_s"])
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=timeout_s or MODEL_CFG["rscript_timeout_s"]
+        )
         if proc.returncode != 0 or not (t / "out.json").exists():
             return {"converged": False, "error": f"Rscript failed: {proc.stderr.strip()[-400:]}"}
         return json.loads((t / "out.json").read_text(encoding="utf-8"))

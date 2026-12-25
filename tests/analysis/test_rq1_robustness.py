@@ -1,7 +1,9 @@
-"""RQ1 robustness: the build/CI-edit response reaches the mixed model as 0/1."""
+"""RQ1 robustness: clustered effects on hand-computed examples, random slope."""
 
 import shutil
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from agents_in_the_wild.analysis import rq1
@@ -9,17 +11,47 @@ from agents_in_the_wild.analysis import rq1_robustness as rob
 from tests.analysis.test_rq1 import synthetic
 
 
-def test_buildci_response_is_binary_and_drops_unknown_paths():
-    df = synthetic()
-    df["buildci_changed_review"] = df["buildci_changed_review"].astype(object)
-    df.loc[0, "buildci_changed_review"] = None  # follow-up paths unknown
-    frame, _ = rq1.model_frame(df, "buildci_changed_review")
-    assert set(frame["y"]) == {0, 1}
-    assert len(frame) == len(df) - 1
+def frame(rows):
+    return pd.DataFrame(rows, columns=["repo", "group", "v"]).astype({"v": float})
+
+
+def test_pooled_effect_equals_cliffs_delta():
+    d = rob.metric_values(synthetic(), "lines_changed_after", "lines_changed_after")
+    out = rob.clustered_effects(d, reps=200, seed=1)
+    a, h = d[d["group"] == "apr"]["v"], d[d["group"] == "hpr"]["v"]
+    assert out["pooled"]["effect"] == pytest.approx(rq1.cliffs_delta(a, h))
+    assert out["pooled"]["lo"] < out["pooled"]["effect"] < out["pooled"]["hi"]
+
+
+def test_binary_effect_is_the_rate_difference():
+    d = rob.metric_values(synthetic(), "merged", "merged")
+    rates = d.groupby("group")["v"].mean()
+    out = rob.clustered_effects(d, reps=50, seed=1)
+    assert out["pooled"]["effect"] == pytest.approx(rates["apr"] - rates["hpr"])
+
+
+def test_stratified_effect_ignores_between_repository_differences():
+    # Within each repository both groups have the same rate; the pooled rates differ by composition only.
+    rows = [("a", "apr", 1)] * 90 + [("a", "hpr", 1)] * 10 + [("b", "apr", 0)] * 10 + [("b", "hpr", 0)] * 90
+    out = rob.clustered_effects(frame(rows), reps=50, seed=1)
+    assert out["pooled"]["effect"] == pytest.approx(0.8)
+    assert out["stratified"]["effect"] == pytest.approx(0.0)
+
+
+def test_slope_test_is_a_boundary_mixture():
+    out = rob.slope_test({"log_lik": -100.0}, {"log_lik": -100.0})
+    assert out == {"chi2": 0.0, "p": 1.0}
+    assert rob.slope_test({"log_lik": -100.0}, {"log_lik": -90.0})["p"] < 0.001
 
 
 @pytest.mark.skipif(shutil.which("Rscript") is None, reason="Rscript not installed")
-def test_buildci_model_fits():
-    m = rob.fit(synthetic(), "buildci_changed_review")
-    assert rob.author_effect(m)["or"] > 0
-    assert m["n_repos"] == 12
+def test_random_slope_recovers_heterogeneous_effect():
+    rng = np.random.default_rng(672)
+    data = synthetic(n_repos=40, per=200)
+    slopes = {r: s for r, s in zip(data["repo"].unique(), rng.normal(0, 1.5, 40), strict=True)}
+    logit = 0.2 + (data["group"] == "apr") * data["repo"].map(slopes)
+    data["merged"] = rng.random(len(data)) < 1 / (1 + np.exp(-logit))
+    m = rob.fit(data, "merged", slope=True)
+    assert "(1 + author_type | repo)" in " ".join(np.atleast_1d(m["formula"]))
+    assert 1.0 < m["slope_variance"] ** 0.5 < 2.1
+    assert rob.slope_test(rob.fit(data, "merged", slope=False), m)["p"] < 0.001

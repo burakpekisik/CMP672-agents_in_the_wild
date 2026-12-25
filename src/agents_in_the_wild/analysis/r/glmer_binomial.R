@@ -1,4 +1,5 @@
 # Mixed-effects logistic regression: y ~ fixed + (1 | repo), binomial logit (lme4::glmer).
+# Optional spec.json key "random_slope": a predictor whose effect varies by repository, (1 + predictor | repo).
 # Usage: Rscript glmer_binomial.R <data.csv> <spec.json> <out.json> [retry_maxfun]
 # data.csv columns: y (0/1), repo, and the predictors named in spec.json
 # spec.json: {"fixed": ["author_type", ...], "factors": {"author_type": "hpr", ...}}  (factor -> reference level)
@@ -22,7 +23,9 @@ for (v in fixed) {
 }
 fixed <- setdiff(fixed, dropped)
 dat$repo <- factor(dat$repo)
-form <- as.formula(paste("y ~", paste(c(fixed, "(1 | repo)"), collapse = " + ")))
+slope <- if (is.null(spec$random_slope)) character(0) else spec$random_slope
+random <- if (length(slope)) paste0("(1 + ", slope, " | repo)") else "(1 | repo)"
+form <- as.formula(paste("y ~", paste(c(fixed, random), collapse = " + ")))
 
 fit_once <- function(control) {
   warns <- character(0)
@@ -61,6 +64,12 @@ if (inherits(r$fit, "error")) {
   out$optimizer_messages <- as.list(conv_messages(fit))
   out$singular <- isSingular(fit)
   out$repo_variance <- as.numeric(VarCorr(fit)$repo[1])
+  out$log_lik <- as.numeric(logLik(fit))
+  if (length(slope)) {
+    vc <- VarCorr(fit)$repo
+    out$slope_variance <- as.numeric(vc[2, 2])
+    out$intercept_slope_corr <- as.numeric(attr(vc, "correlation")[1, 2])
+  }
   cf <- summary(fit)$coefficients
   z <- qnorm(0.975)
   out$coefficients <- lapply(rownames(cf), function(nm) {
