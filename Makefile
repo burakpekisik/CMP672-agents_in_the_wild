@@ -83,6 +83,10 @@ mining-parents:  ## Decision 8: parent count of every PR commit -> data/mining/p
 analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, report and Table V
 	$(PY) -m agents_in_the_wild.analysis.rq1
 
+.PHONY: analysis-rq1-robustness
+analysis-rq1-robustness:  ## F5: RQ1 robustness (mixed model for build/CI edits in review)
+	$(PY) -m agents_in_the_wild.analysis.rq1_robustness
+
 .PHONY: analysis-rq2-repair-sample
 analysis-rq2-repair-sample:  ## Decision 8: repair the frozen RQ2 sample after the merge-commit fix (keeps kept rows, never redraws)
 	$(PY) -m agents_in_the_wild.analysis.rq2 repair-sample

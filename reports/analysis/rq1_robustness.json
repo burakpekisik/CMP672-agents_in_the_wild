@@ -1,0 +1,766 @@
+{
+  "date": "2026-12-25",
+  "params": {
+    "workers": 6
+  },
+  "variants": {
+    "main": {
+      "n_apr": 22578,
+      "n_hpr": 44363,
+      "n_repos": 424,
+      "models": {
+        "merged": {
+          "intercept": {
+            "n": 66490,
+            "n_repos": 424,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 0.667148461034904,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": 2.23564130883557,
+                "se": 0.0534033630115085,
+                "or": 9.35247775599751,
+                "or_lo": 8.42305543486374,
+                "or_hi": 10.384455006005,
+                "p": 0
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": -0.0681307160212102,
+                "se": 0.0370191373800671,
+                "or": 0.93413835874669,
+                "or_lo": 0.86876128520378,
+                "or_hi": 1.0044352667917,
+                "p": 0.0657067769354899
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": 0.0346559562852941,
+                "se": 0.0363882193773903,
+                "or": 1.03526347163208,
+                "or_lo": 0.964000328931951,
+                "or_hi": 1.11179469916069,
+                "p": 0.340896720864339
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.0948369881537337,
+                "se": 0.0408264175307986,
+                "or": 1.09947961231561,
+                "or_lo": 1.01492902117894,
+                "or_hi": 1.19107385114822,
+                "p": 0.0201828104419665
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -0.381134618945262,
+                "se": 0.0644618685133955,
+                "or": 0.683085927123059,
+                "or_lo": 0.60201220511124,
+                "or_hi": 0.77507794671264,
+                "p": 3.36832558007764e-09
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.146074223996352,
+                "se": 0.0145704055464456,
+                "or": 0.864093564326784,
+                "or_lo": 0.839766254679273,
+                "or_hi": 0.889125615313196,
+                "p": 1.17874736520147e-23
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.552559574290018,
+                "se": 0.0500663935462683,
+                "or": 1.73769509021195,
+                "or_lo": 1.57527718316361,
+                "or_hi": 1.91685898762434,
+                "p": 2.54661357207461e-28
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.623259523946522,
+                "se": 0.0424117219327322,
+                "or": 1.86499714813882,
+                "or_lo": 1.71623695369374,
+                "or_hi": 2.02665159672736,
+                "p": 6.89345514977402e-49
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -3.20238480589965,
+                "se": 0.071631834132781,
+                "or": 0.0406651098551718,
+                "or_lo": 0.0353385578444605,
+                "or_hi": 0.0467945287074698,
+                "p": 0
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 1.13909689958549,
+                "se": 0.193057550355012,
+                "or": 3.12394585407678,
+                "or_lo": 2.13979719092325,
+                "or_hi": 4.5607302134053,
+                "p": 3.62847645206301e-09
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 66941,
+              "rows_dropped_missing_covariate": 451,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        },
+        "ci_last_pass": {
+          "intercept": {
+            "n": 55605,
+            "n_repos": 424,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 1.9760120178481,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": 1.84250359072248,
+                "se": 0.0779700790578367,
+                "or": 6.31232196552448,
+                "or_lo": 5.41777407538093,
+                "or_hi": 7.3545718300631,
+                "p": 1.85518273584278e-123
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": 0.168282284544053,
+                "se": 0.0314382031920783,
+                "or": 1.18327058250492,
+                "or_lo": 1.11256097055405,
+                "or_hi": 1.25847419465404,
+                "p": 8.66055261496919e-08
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": 0.000772748245198905,
+                "se": 0.0307573630584828,
+                "or": 1.00077304689205,
+                "or_lo": 0.942225568929474,
+                "or_hi": 1.06295851483155,
+                "p": 0.979956050359198
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.0623252620380218,
+                "se": 0.0327421309999845,
+                "or": 1.06430846757592,
+                "or_lo": 0.998153571251774,
+                "or_hi": 1.13484792999661,
+                "p": 0.056972882438876
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -0.265524549652259,
+                "se": 0.0581718957023267,
+                "or": 0.766803617892387,
+                "or_lo": 0.684176488758645,
+                "or_hi": 0.859409520896701,
+                "p": 5.00730028189222e-06
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.127667887850951,
+                "se": 0.0124693975800569,
+                "or": 0.880145637669856,
+                "or_lo": 0.858895980523331,
+                "or_hi": 0.901921025450922,
+                "p": 1.33291078744006e-24
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.0200749168565468,
+                "se": 0.0399132557367273,
+                "or": 1.02027777316723,
+                "or_lo": 0.943504988562205,
+                "or_hi": 1.10329754165411,
+                "p": 0.614989827867818
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.0440553516436865,
+                "se": 0.0331870037998269,
+                "or": 1.04504019798025,
+                "or_lo": 0.97922877584548,
+                "or_hi": 1.11527463482847,
+                "p": 0.184347283532046
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -0.516250597381633,
+                "se": 0.0795634132058933,
+                "or": 0.596753828987983,
+                "or_lo": 0.5105881299249,
+                "or_hi": 0.697460656721883,
+                "p": 8.6670641884249e-11
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 0.853481078842792,
+                "se": 0.208892240184055,
+                "or": 2.34780553936009,
+                "or_lo": 1.55902373027541,
+                "or_hi": 3.535668343981,
+                "p": 4.39350197983712e-05
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 56009,
+              "rows_dropped_missing_covariate": 404,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        },
+        "buildci_changed_review": {
+          "intercept": {
+            "n": 65882,
+            "n_repos": 424,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 0.350103607232298,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": -1.50611470145156,
+                "se": 0.0389874787373512,
+                "or": 0.221769948715835,
+                "or_lo": 0.205454895526663,
+                "or_hi": 0.239380570744499,
+                "p": 0
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": 0.244297967937305,
+                "se": 0.0264946017637064,
+                "or": 1.27672469684258,
+                "or_lo": 1.21211831521347,
+                "or_hi": 1.34477462395303,
+                "p": 2.95250740519759e-20
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": 0.227238674936446,
+                "se": 0.0269275923916587,
+                "or": 1.25512940012325,
+                "or_lo": 1.19060497900587,
+                "or_hi": 1.32315069971329,
+                "p": 3.20397490663405e-17
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.0744027378707584,
+                "se": 0.0282897990466098,
+                "or": 1.07724056371585,
+                "or_lo": 1.01913655144844,
+                "or_hi": 1.1386572588978,
+                "p": 0.0085379839900971
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -1.15865178688878,
+                "se": 0.0726209474704592,
+                "or": 0.313909112098501,
+                "or_lo": 0.272263146920084,
+                "or_hi": 0.361925335004641,
+                "p": 2.63870146175103e-57
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.0773749222615787,
+                "se": 0.0106398507773154,
+                "or": 0.925542781955118,
+                "or_lo": 0.906441625275041,
+                "or_hi": 0.945046451247529,
+                "p": 3.53728790819772e-13
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.0457984180103697,
+                "se": 0.0359591178386021,
+                "or": 1.04686336088655,
+                "or_lo": 0.97562190712079,
+                "or_hi": 1.12330697821343,
+                "p": 0.202796480471486
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.161882589270428,
+                "se": 0.0296078317830972,
+                "or": 1.17572219081666,
+                "or_lo": 1.10943658492784,
+                "or_hi": 1.24596816867061,
+                "p": 4.56273433514007e-08
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -0.0724814784196222,
+                "se": 0.072193172897754,
+                "or": 0.930082973107292,
+                "or_lo": 0.807366552803005,
+                "or_hi": 1.07145178836157,
+                "p": 0.31538173270843
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 0.438516821909062,
+                "se": 0.126754449613104,
+                "or": 1.55040598417523,
+                "or_lo": 1.20934956535904,
+                "or_hi": 1.98764590869368,
+                "p": 0.000541023877645273
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 66307,
+              "rows_dropped_missing_covariate": 425,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        }
+      }
+    },
+    "without_largest_repo": {
+      "n_apr": 15375,
+      "n_hpr": 44148,
+      "n_repos": 423,
+      "models": {
+        "merged": {
+          "intercept": {
+            "n": 59072,
+            "n_repos": 423,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 0.672461386818858,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": 2.23521898433437,
+                "se": 0.0536147371292136,
+                "or": 9.34852880942134,
+                "or_lo": 8.41601156801182,
+                "or_hi": 10.3843715273346,
+                "p": 0
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": -0.0886357208805584,
+                "se": 0.0372026524472274,
+                "or": 0.915178893421463,
+                "or_lo": 0.850822645066172,
+                "or_hi": 0.984403050178564,
+                "p": 0.0171950280517793
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": 0.0515543038734754,
+                "se": 0.0368720810794109,
+                "or": 1.05290636163354,
+                "or_lo": 0.979499406932844,
+                "or_hi": 1.13181467852016,
+                "p": 0.162054969978408
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.0843730841964531,
+                "se": 0.04170795144228,
+                "or": 1.08803474666465,
+                "or_lo": 1.00263045509262,
+                "or_hi": 1.18071379533375,
+                "p": 0.0430783427635119
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -0.382043172987202,
+                "se": 0.0647690538901044,
+                "or": 0.682465588491237,
+                "or_lo": 0.601103476178853,
+                "or_hi": 0.774840435852192,
+                "p": 3.66721162878433e-09
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.134627542059625,
+                "se": 0.0154300699154836,
+                "or": 0.874041394727583,
+                "or_lo": 0.848004002414538,
+                "or_hi": 0.900878247652292,
+                "p": 2.66152882534931e-18
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.599659306275683,
+                "se": 0.0512906503539799,
+                "or": 1.82149812168693,
+                "or_lo": 1.64728994304584,
+                "or_hi": 2.01412958375396,
+                "p": 1.41048838544531e-31
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.631001432659617,
+                "se": 0.0424324559775154,
+                "or": 1.87949182163202,
+                "or_lo": 1.72950518465621,
+                "or_hi": 2.04248564209064,
+                "p": 5.10565410546057e-50
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -3.1941978366227,
+                "se": 0.071650394352187,
+                "or": 0.0409994004062446,
+                "or_lo": 0.0356277650120767,
+                "or_hi": 0.0471809228870175,
+                "p": 0
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 1.15245433060592,
+                "se": 0.193386969454978,
+                "or": 3.16595367905857,
+                "or_lo": 2.16717144430719,
+                "or_hi": 4.62504372890016,
+                "p": 2.53293722614642e-09
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 59523,
+              "rows_dropped_missing_covariate": 451,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        },
+        "ci_last_pass": {
+          "intercept": {
+            "n": 51776,
+            "n_repos": 423,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 1.98199754544326,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": 1.84346366137719,
+                "se": 0.0781970335176652,
+                "or": 6.31838515068401,
+                "or_lo": 5.42056629239124,
+                "or_hi": 7.36491147952973,
+                "p": 7.02425446745508e-123
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": 0.171205434194983,
+                "se": 0.031817157132937,
+                "or": 1.18673451983216,
+                "or_lo": 1.11498946019108,
+                "or_hi": 1.26309608372435,
+                "p": 7.41079744615699e-08
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": -0.0138813825914924,
+                "se": 0.0311040715317427,
+                "or": 0.986214519535613,
+                "or_lo": 0.927888000527435,
+                "or_hi": 1.04820741079742,
+                "p": 0.655389020908042
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.0878377764924844,
+                "se": 0.033526901500747,
+                "or": 1.09181099025273,
+                "or_lo": 1.02237285809063,
+                "or_hi": 1.16596526306745,
+                "p": 0.00879505756578702
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -0.272235978246867,
+                "se": 0.0584472290886323,
+                "or": 0.761674501267476,
+                "or_lo": 0.679233418635949,
+                "or_hi": 0.854121764276739,
+                "p": 3.19593877449486e-06
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.115262720375472,
+                "se": 0.0130830267932594,
+                "or": 0.891131994618062,
+                "or_lo": 0.868571837997166,
+                "or_hi": 0.914278125414605,
+                "p": 1.25038870879688e-18
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.0337606179870824,
+                "se": 0.0413715963454584,
+                "or": 1.03433697542285,
+                "or_lo": 0.953776205166312,
+                "or_hi": 1.12170231646776,
+                "p": 0.414480845716692
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.0441872102289229,
+                "se": 0.0332354476643278,
+                "or": 1.04517800458756,
+                "or_lo": 0.9792649201948,
+                "or_hi": 1.11552761540395,
+                "p": 0.183676294842271
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -0.516332105028796,
+                "se": 0.0796339078301853,
+                "or": 0.596705190969658,
+                "or_lo": 0.510475979014854,
+                "or_hi": 0.697500175458355,
+                "p": 8.9427560772999e-11
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 0.84902853603688,
+                "se": 0.209030035208268,
+                "or": 2.33737507297727,
+                "or_lo": 1.55167841791825,
+                "or_hi": 3.52091140064006,
+                "p": 4.8705432014638e-05
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 52180,
+              "rows_dropped_missing_covariate": 404,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        },
+        "buildci_changed_review": {
+          "intercept": {
+            "n": 58465,
+            "n_repos": 423,
+            "formula": [
+              "y ~ author_type + change_category + dependency_only + log_initial_size + ",
+              "    author_association + (1 | repo)"
+            ],
+            "dropped_terms": [],
+            "attempts": [
+              {
+                "optimizer": "default (bobyqa nloptwrap)",
+                "ok": true,
+                "warnings": []
+              }
+            ],
+            "lme4_version": "2.1.0",
+            "converged": true,
+            "warnings": [],
+            "optimizer_messages": [],
+            "singular": false,
+            "repo_variance": 0.348610156093599,
+            "coefficients": [
+              {
+                "term": "(Intercept)",
+                "estimate": -1.49424835868292,
+                "se": 0.0389985849626533,
+                "or": 0.224417222609293,
+                "or_lo": 0.207902890549517,
+                "or_hi": 0.2422433361583,
+                "p": 3.39e-321
+              },
+              {
+                "term": "author_typeapr",
+                "estimate": 0.250205262967609,
+                "se": 0.0268061879557503,
+                "or": 1.28428900660696,
+                "or_lo": 1.21855545023541,
+                "or_hi": 1.35356848321744,
+                "p": 1.02081792840395e-20
+              },
+              {
+                "term": "change_categoryboth",
+                "estimate": 0.174331525222485,
+                "se": 0.0274587437043533,
+                "or": 1.19045016466271,
+                "or_lo": 1.12807583057258,
+                "or_hi": 1.25627334274696,
+                "p": 2.16926299120964e-10
+              },
+              {
+                "term": "change_categoryci",
+                "estimate": 0.11365050413752,
+                "se": 0.0287835373621759,
+                "or": 1.12036049509412,
+                "or_lo": 1.05890547887472,
+                "or_hi": 1.18538213656372,
+                "p": 7.86571735163906e-05
+              },
+              {
+                "term": "dependency_only",
+                "estimate": -1.16795381264134,
+                "se": 0.0727835330412502,
+                "or": 0.311002660355624,
+                "or_lo": 0.269656347940188,
+                "or_hi": 0.358688588223889,
+                "p": 6.00417566596025e-58
+              },
+              {
+                "term": "log_initial_size",
+                "estimate": -0.112251825950681,
+                "se": 0.0114242916282855,
+                "or": 0.893819142301375,
+                "or_lo": 0.874027861147979,
+                "or_hi": 0.914058572566607,
+                "p": 8.72532246454707e-23
+              },
+              {
+                "term": "author_associationCOLLABORATOR",
+                "estimate": 0.0102942771177417,
+                "se": 0.0373216372122441,
+                "or": 1.01034744547508,
+                "or_lo": 0.939079829765944,
+                "or_hi": 1.08702362485248,
+                "p": 0.782681729177004
+              },
+              {
+                "term": "author_associationMEMBER",
+                "estimate": 0.154524291833986,
+                "se": 0.0296560078685615,
+                "or": 1.16710262877645,
+                "or_lo": 1.10119899812876,
+                "or_hi": 1.23695040443329,
+                "p": 1.88275467147156e-07
+              },
+              {
+                "term": "author_associationNONE",
+                "estimate": -0.0699608608366141,
+                "se": 0.0722521538860324,
+                "or": 0.93243031373417,
+                "or_lo": 0.809310619883779,
+                "or_hi": 1.0742800954413,
+                "p": 0.3329007824223
+              },
+              {
+                "term": "author_associationOWNER",
+                "estimate": 0.43135700678531,
+                "se": 0.126731863851008,
+                "or": 1.53934500848378,
+                "or_lo": 1.20077492348303,
+                "or_hi": 1.97337819836426,
+                "p": 0.000664801819454559
+              }
+            ],
+            "preparation": {
+              "rows_before_complete_case": 58890,
+              "rows_dropped_missing_covariate": 425,
+              "collapsed_into_OTHER": [],
+              "association_reference": "CONTRIBUTOR",
+              "log_initial_size": "log1p(initial_lines), standardised (OR per 1 SD)"
+            },
+            "ref_assoc": "CONTRIBUTOR"
+          }
+        }
+      }
+    }
+  }
+}

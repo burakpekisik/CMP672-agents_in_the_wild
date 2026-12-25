@@ -16,6 +16,9 @@ rscript_timeout_s = 600
 [sensitivity]
 exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of the APRs of the first scan)
 
+[robustness]                       # make analysis-rq1-robustness
+workers = 6                        # glmer fits run in parallel
+
 [rq2]
 # Sample size (Cochran with finite-population correction) and frozen-sample parameters (paper, Section III-B6).
 z = 1.96                           # 95% confidence
