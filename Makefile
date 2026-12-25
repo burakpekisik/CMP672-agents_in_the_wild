@@ -84,7 +84,7 @@ analysis-rq1:  ## F5: RQ1 tests, mixed models (R), breakdowns, sensitivity, repo
 	$(PY) -m agents_in_the_wild.analysis.rq1
 
 .PHONY: analysis-rq1-robustness
-analysis-rq1-robustness:  ## F5: RQ1 robustness (build/CI-edit model, random slopes, cluster bootstrap)
+analysis-rq1-robustness:  ## F5: RQ1 robustness (build/CI-edit model, random slopes, cluster bootstrap, mixed PRs as HPR)
 	$(PY) -m agents_in_the_wild.analysis.rq1_robustness
 
 .PHONY: analysis-rq2-repair-sample

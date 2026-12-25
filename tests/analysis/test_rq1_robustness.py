@@ -1,4 +1,4 @@
-"""RQ1 robustness: clustered effects on hand-computed examples, random slope."""
+"""RQ1 robustness: clustered effects on hand-computed examples, mixed relabelling, random slope."""
 
 import shutil
 
@@ -36,6 +36,15 @@ def test_stratified_effect_ignores_between_repository_differences():
     out = rob.clustered_effects(frame(rows), reps=50, seed=1)
     assert out["pooled"]["effect"] == pytest.approx(0.8)
     assert out["stratified"]["effect"] == pytest.approx(0.0)
+
+
+def test_mixed_prs_join_the_hpr_group_only_in_the_variant():
+    df = synthetic(n_repos=3, per=10)
+    df.loc[0, ["label", "excluded_by"]] = ["mixed", "EC3"]
+    base, variant = rq1.analysis_set(df), rob.with_mixed_as_hpr(df)
+    assert len(variant) == len(base) + 1
+    assert variant.loc[0, "group"] == "hpr"
+    assert df.loc[0, "label"] == "mixed"
 
 
 def test_slope_test_is_a_boundary_mixture():
