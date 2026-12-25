@@ -61,6 +61,18 @@ def test_merge_time_from_ready_and_reweighting():
     assert out["from_ready"]["stratified"]["effect"] == 0.0
 
 
+def test_require_success_drops_only_passes_without_a_successful_check():
+    d = synthetic(n_repos=1, per=4)
+    d["ci_last_pass"], d["ci_first_pass"] = [1.0, 1.0, 0.0, np.nan], 1.0
+    d["group"] = ["apr", "hpr", "hpr", "hpr"]
+    c = d[["repo", "number"]].assign(ci_first_succeeded=1, ci_last_succeeded=[0, 2, 0, 0])
+    out, dropped = rob.require_success(d, c)
+    assert dropped == {"first": {"apr": 0, "hpr": 0}, "last": {"apr": 1, "hpr": 0}}
+    assert out["ci_last_pass"].isna().tolist() == [True, False, False, True]  # the failure keeps its signal
+    with pytest.raises(SystemExit):
+        rob.require_success(d, c.iloc[1:])
+
+
 def test_slope_test_is_a_boundary_mixture():
     out = rob.slope_test({"log_lik": -100.0}, {"log_lik": -100.0})
     assert out == {"chi2": 0.0, "p": 1.0}

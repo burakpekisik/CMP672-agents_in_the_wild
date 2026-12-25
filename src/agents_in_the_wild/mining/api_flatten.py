@@ -201,6 +201,7 @@ def label_pr(pr: dict, commits: list[dict], threshold: str, markers: AgentMarker
 def ci_state(rollup: dict | None) -> dict:
     """CI state of one commit from its `statusCheckRollup` (see module docstring for the rules)."""
     empty = {"state": "no_signal", "checks": 0, "failed_runs": 0, "failed_status": 0, "required_failed": 0}
+    empty |= {"succeeded": 0, "neutral": 0, "skipped": 0}
     if not rollup:
         return empty
     latest: dict[tuple, dict] = {}
@@ -234,6 +235,10 @@ def ci_state(rollup: dict | None) -> dict:
         "failed_runs": len(failed_runs),
         "failed_status": len(failed_status),
         "required_failed": required_failed,
+        "succeeded": sum(r["conclusion"] == "SUCCESS" for r in runs)
+        + sum(s["state"] in OK_STATUS for s in statuses),
+        "neutral": sum(r["conclusion"] == "NEUTRAL" for r in runs),
+        "skipped": sum(r["conclusion"] == "SKIPPED" for r in runs),
     }
 
 

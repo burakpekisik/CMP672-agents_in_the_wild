@@ -184,6 +184,14 @@ def test_ci_state_rules():
     assert res["state"] == "fail" and res["failed_status"] == 1 and res["required_failed"] == 1
 
 
+def test_ci_state_counts_successful_neutral_and_skipped_checks():
+    res = ci_state(rollup(run("a", "SKIPPED"), run("b", "NEUTRAL")))
+    assert (res["state"], res["succeeded"], res["neutral"], res["skipped"]) == ("pass", 0, 1, 1)
+    status = {"__typename": "StatusContext", "context": "ci", "state": "SUCCESS", "isRequired": False}
+    assert ci_state(rollup(run("a", "SUCCESS"), status))["succeeded"] == 2
+    assert ci_state(None)["succeeded"] == 0
+
+
 def test_ci_state_uses_latest_attempt_per_check():
     first = run("build", "FAILURE", started="2026-03-01T10:00:00Z", dbid=1)
     rerun = run("build", "SUCCESS", started="2026-03-01T10:30:00Z", dbid=2)

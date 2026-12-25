@@ -94,6 +94,24 @@ Cliff's delta, for binary metrics the rate difference; 95% intervals from 10000 
 | mixed_as_hpr | from_creation | 4.1 | 24.0 | 2.6 | -0.244 [-0.387, -0.035] | 0.049 [0.011, 0.092] | 196 / 133 of 329 |
 | mixed_as_hpr | from_ready | 2.1 | 20.9 | 2.1 | -0.316 [-0.490, -0.066] | -0.006 [-0.039, 0.029] | 180 / 148 of 329 |
 
+## CI passes without a successful check
+
+A pass counts success, neutral and skipped checks. Here the passes in which no check succeeded have no CI signal.
+
+| Variant | Commit | Dropped APR / HPR | APR pass rate (n) | HPR pass rate (n) | OR [95% CI] |
+|---|---|---|---|---|---|
+| main | first | 60 / 170 | 63.6% (10216) | 62.3% (27055) | 1.06 [1.01, 1.11] |
+| main | last | 71 / 80 | 79.2% (17431) | 77.3% (38427) | 1.12 [1.07, 1.17] |
+| without_largest_repo | first | 59 / 153 | 64.4% (9617) | 62.3% (26955) | 1.09 [1.04, 1.15] |
+| without_largest_repo | last | 27 / 64 | 81.0% (13776) | 77.3% (38313) | 1.25 [1.19, 1.31] |
+
+| Variant | Last-commit CI model | n | OR [95% CI] | p | Converged |
+|---|---|---|---|---|---|
+| main | intercept | 55455 | 1.188 [1.117, 1.264] | <0.001 | True |
+| main | slope | 55455 | 1.053 [0.947, 1.170] | 0.340 | True |
+| without_largest_repo | intercept | 51686 | 1.188 [1.116, 1.264] | <0.001 | True |
+| without_largest_repo | slope | 51686 | 1.051 [0.945, 1.169] | 0.356 | True |
+
 ## Unadjusted metrics with mixed PRs as HPRs
 
 | Metric | APR (n=22654) | HPR (n=47065) | NA APR / HPR | p (Holm) | Effect |

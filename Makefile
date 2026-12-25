@@ -75,6 +75,10 @@ mining-flatten:  ## F4: flatten raw API data into data/mining/processed/api_prs.
 mining-ready:  ## Decision 7: draft/ready-for-review events of every PR -> data/mining/processed/review_anchor.csv (resumable)
 	$(PY) -m agents_in_the_wild.mining.ready_events
 
+.PHONY: mining-ci-conclusions
+mining-ci-conclusions:  ## F4: success/neutral/skipped check counts per PR from raw/api -> data/mining/processed/ci_conclusions.csv.gz
+	$(PY) -m agents_in_the_wild.mining.ci_conclusions
+
 .PHONY: mining-parents
 mining-parents:  ## Decision 8: parent count of every PR commit -> data/mining/processed/commit_parents.csv.gz (resumable)
 	$(PY) -m agents_in_the_wild.mining.commit_parents

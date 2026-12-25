@@ -10,6 +10,8 @@ Usage: python -m agents_in_the_wild.analysis.rq1_robustness   (or: make analysis
    an upper bound: the pilot found most, not all, mixed PRs to be human-written.
 4. Time to merge from creation and from the review anchor (first ready-for-review event of PRs opened as drafts), and
    the HPR median when repositories are weighted by their number of merged APRs.
+5. CI pass rates and the last-commit CI models without the passes in which no check succeeded (all skipped or
+   neutral), from data/mining/processed/ci_conclusions.csv.gz.
 
 Outputs: reports/analysis/rq1_robustness.json, rq1_robustness.md.
 """
@@ -132,6 +134,23 @@ def merge_time(data: pd.DataFrame, anchors: pd.DataFrame, reps: int, seed: int) 
     return out
 
 
+# --- executed CI --------------------------------------------------------------------------------------
+def require_success(data: pd.DataFrame, conclusions: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Drop the CI signal of passes without a successful check; returns the data and the dropped counts."""
+    cols = ["ci_first_succeeded", "ci_last_succeeded"]
+    d = data.merge(conclusions[["repo", "number", *cols]], on=["repo", "number"], how="left", validate="1:1")
+    if d[cols].isna().any().any():
+        raise SystemExit(
+            "ci_conclusions.csv.gz does not cover the analysis set: run `make mining-ci-conclusions`"
+        )
+    dropped = {}
+    for tag in ("first", "last"):
+        empty = (d[f"ci_{tag}_pass"] == 1) & (d[f"ci_{tag}_succeeded"] == 0)
+        dropped[tag] = {g: int((empty & (d["group"] == g)).sum()) for g in ("apr", "hpr")}
+        d.loc[empty, f"ci_{tag}_pass"] = np.nan
+    return d, dropped
+
+
 # --- models -------------------------------------------------------------------------------------------
 def fit(data: pd.DataFrame, response: str, slope: bool) -> dict:
     frame, info = rq1.model_frame(data, response)
@@ -237,6 +256,36 @@ def report(s: dict) -> str:
             )
     md += [
         "",
+        "## CI passes without a successful check",
+        "",
+        "A pass counts success, neutral and skipped checks. Here the passes in which no check succeeded have no CI signal.",
+        "",
+        "| Variant | Commit | Dropped APR / HPR | APR pass rate (n) | HPR pass rate (n) | OR [95% CI] |",
+        "|---|---|---|---|---|---|",
+    ]
+    for v, b in s["ci_executed"].items():
+        for m in b["metrics"]:
+            tag = "first" if m["metric"] == "ci_first_pass" else "last"
+            drop = b["dropped"][tag]
+            md.append(
+                f"| {v} | {tag} | {drop['apr']} / {drop['hpr']} | {m['rate_apr_pct']:.1f}% ({m['n_apr']}) | "
+                f"{m['rate_hpr_pct']:.1f}% ({m['n_hpr']}) | {m['odds_ratio']:.2f} [{m['or_lo']:.2f}, {m['or_hi']:.2f}] |"
+            )
+    md += [
+        "",
+        "| Variant | Last-commit CI model | n | OR [95% CI] | p | Converged |",
+        "|---|---|---|---|---|---|",
+    ]
+    for v, b in s["ci_executed"].items():
+        for kind in ("intercept", "slope"):
+            m = b["models"][kind]
+            c = author_effect(m)
+            est = (
+                f"{c['or']:.3f} [{c['or_lo']:.3f}, {c['or_hi']:.3f}] | {_p(c['p'])}" if c else "not fitted |"
+            )
+            md.append(f"| {v} | {kind} | {m.get('n')} | {est} | {m['converged']} |")
+    md += [
+        "",
         "## Unadjusted metrics with mixed PRs as HPRs",
         "",
         rq1.metrics_table(s["variants"]["mixed_as_hpr"]),
@@ -253,7 +302,17 @@ def main() -> None:
         "without_largest_repo": data[data["repo"] != rq1.EXCLUDE_REPO],
         "mixed_as_hpr": with_mixed_as_hpr(df),
     }
-    s: dict = {"date": dt.date.today().isoformat(), "params": dict(CFG), "variants": {}}
+    s: dict = {"date": dt.date.today().isoformat(), "params": dict(CFG), "variants": {}, "ci_executed": {}}
+    conclusions = pd.read_csv(config.MINING_PROCESSED / "ci_conclusions.csv.gz")
+    executed = {}
+    for v in ("main", "without_largest_repo"):
+        executed[v], dropped = require_success(sets[v], conclusions)
+        rows = rq1.compare_all(*rq1.split(executed[v]))
+        s["ci_executed"][v] = {
+            "dropped": dropped,
+            "metrics": [m for m in rows if m["metric"] in ("ci_first_pass", "ci_last_pass")],
+            "models": {},
+        }
     for v, d in sets.items():
         apr, hpr = rq1.split(d)
         s["variants"][v] = {
@@ -273,11 +332,13 @@ def main() -> None:
         print("clustered effects done:", v, flush=True)
 
     def job(args):
-        v, r, slope = args
-        m = fit(sets[v], r, slope)
-        s["variants"][v]["models"][r]["slope" if slope else "intercept"] = m
+        block, v, r, slope = args
+        m = fit((sets if block == "variants" else executed)[v], r, slope)
+        models = s[block][v]["models"]
+        (models[r] if block == "variants" else models)["slope" if slope else "intercept"] = m
         c = author_effect(m)
         print(
+            block,
             v,
             r,
             "slope" if slope else "intercept",
@@ -288,7 +349,8 @@ def main() -> None:
             flush=True,
         )
 
-    jobs = [(v, r, slope) for slope in (True, False) for v in sets for r in RESPONSES]
+    jobs = [("variants", v, r, slope) for slope in (True, False) for v in sets for r in RESPONSES]
+    jobs += [("ci_executed", v, "ci_last_pass", slope) for slope in (True, False) for v in executed]
     with ThreadPoolExecutor(CFG["workers"]) as ex:
         list(ex.map(job, jobs))
     for b in s["variants"].values():
