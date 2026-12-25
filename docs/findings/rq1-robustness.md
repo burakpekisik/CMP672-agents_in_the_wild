@@ -14,6 +14,7 @@ These checks add to the [RQ1 findings](rq1.md) and leave the published RQ1 outpu
 | Random slope | Does the APR effect hold in an average repository? | `(1 + author_type \| repo)` instead of `(1 \| repo)` |
 | Repository clustering | Do the 11 metrics hold when PRs of one repository are not treated as independent? | Bootstrap over repositories (10,000 replicates) and a comparison within repositories only |
 | Mixed PRs | Does excluding mixed PRs (EC3) bias the HPR group? | All mixed PRs counted as HPRs, with repository eligibility recomputed |
+| Executed CI | Do passes without any successful check inflate the CI pass rates? | CI rates and models without the passes whose checks were all skipped or neutral |
 | Merge time | Is the shorter merge time an agent effect? | Within-repository comparison, HPR median reweighted to the APR repositories, and time measured from ready for review |
 
 All checks except the mixed-PR one were also run without `github/gh-aw`.
@@ -63,18 +64,32 @@ Follow-up commits, changed lines, and review comments are also slightly higher f
 
 EC3 removed 2,710 PRs. In the pilot, 9 of 10 inspected mixed PRs were human-written. Counting all of them as HPRs is therefore an upper bound on the bias. The HPR rate of build/CI edits rises from 19.4% to 20.3%, and the adjusted OR falls from 1.28 to 1.15 but stays above 1. The pooled difference in total follow-up commits disappears (Holm p = 0.885).
 
+## Executed CI
+
+The CI rule counts success, neutral, and skipped checks as passing. A PR whose checks were all skipped therefore counts as a pass although nothing ran. The raw API responses show that this is rare at the last commit: 71 of the 13,869 APR passes and 80 of the 29,781 HPR passes.
+
+| Last commit | APR pass rate | HPR pass rate | OR, random intercept | OR, random slope |
+|---|---:|---:|---|---|
+| All passes (as in the paper) | 79.2% | 77.3% | 1.183 [1.113, 1.258] | 1.052 [0.947, 1.168] |
+| Passes with a successful check | 79.2% | 77.3% | 1.188 [1.117, 1.264] | 1.053 [0.947, 1.170] |
+
+- **First commit.** The pattern is the same, with 60 APR and 170 HPR passes dropped and an unadjusted OR of 1.06.
+- **Unresolved checks.** Another 694 APRs and 1,034 HPRs have checks at the last commit but neither a pass nor a failure, because a check was cancelled, still running, or similar. They have no pass/fail value but do have a failed-check count, which explains the two denominators in the main table.
+- **Missing covariates.** The complete-case drops of the models (451 PRs for merge, 404 for CI) all lack the dependency-only status.
+
 ## Limits
 
 - The study is observational, so these are associations.
 - The models use Wald intervals, and the p-values of these checks are not corrected for multiple testing.
 - Within-repository effects are not adjusted for PR size, category, or author association.
-- CI results cover only PRs with a usable CI signal. PRs whose checks were all skipped or neutral still count as passed.
+- CI results cover only PRs with a usable CI signal. A successful check can also be a non-build check, such as a license agreement or a label check.
 
 ## Verification
 
 - The refitted published models agree with the paper: OR 0.934 for merge and 1.183 for CI. The merge p-value is 0.066 instead of 0.064 because of a newer `lme4` (2.1.0 instead of 1.1.38).
-- All 18 models converged without warnings.
-- On 2026-12-25 all 18 models were refitted once with a second package, `glmmTMB`. The odds ratios agreed within 0.003. Its random-slope intervals were slightly wider and led to the same conclusions. This refit is not part of the repository.
+- All 22 models converged without warnings.
+- On 2026-12-25 the 18 models of the "Mixed models" section and its variant without `github/gh-aw` were refitted once with a second package, `glmmTMB`. The odds ratios agreed within 0.003. Its random-slope intervals were slightly wider and led to the same conclusions. This refit is not part of the repository.
+- The CI states and check counts were rebuilt from the raw API responses and equal the published columns for all 78,823 PRs. The successful checks were also counted with separate code and matched.
 - The pooled effects equal the published values for all 11 metrics. The within-repository effects were recomputed with separate code and matched.
 
-Run `make analysis-rq1-robustness` to regenerate the report. It needs R with `lme4` and `jsonlite` and takes roughly 15 to 20 minutes. The results here used R 4.6.2 in the `rocker/r2u:24.04` container. [Analysis code](../../src/agents_in_the_wild/analysis/rq1_robustness.py) · [Parameters](../../configs/analysis.toml)
+Run `make analysis-rq1-robustness` to regenerate the report. `make mining-ci-conclusions` rebuilds the check counts and needs the raw API responses in `data/mining/raw/api/`, which are not in Git. The report needs R with `lme4` and `jsonlite` and takes roughly 15 to 20 minutes. The results here used R 4.6.2 in the `rocker/r2u:24.04` container. [Analysis code](../../src/agents_in_the_wild/analysis/rq1_robustness.py) · [Parameters](../../configs/analysis.toml)

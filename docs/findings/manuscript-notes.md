@@ -30,6 +30,9 @@ These follow from the [RQ1 robustness checks](rq1-robustness.md). The manuscript
 | Without `github/gh-aw`, merge odds are slightly but significantly lower for APRs | This holds only with a random intercept (OR 0.92). With a random slope it disappears (OR 1.00, 95% CI 0.88–1.13). |
 | APRs merge much sooner | The gap comes from which repositories the APRs belong to. Within repositories there is no evidence that APRs merge sooner. |
 | APRs edit build/CI files in review more often (unadjusted) | The difference persists after adjustment (OR 1.28, 95% CI 1.21–1.34) and can be added to the model table. |
+| All-success, neutral, or skipped checks count as a CI pass | State that passes without any successful check are rare (71 APRs and 80 HPRs at the last commit) and that dropping them leaves the CI results unchanged (OR 1.19, 95% CI 1.12–1.26). |
+| CI denominators differ between rows (17,502 / 38,507 and 18,196 / 39,541) | Explain that 694 APRs and 1,034 HPRs have an unresolved check and no failure, so they have a failed-check count but no pass/fail value. |
+| Complete cases of the models | Explain that the 451 and 404 dropped PRs lack the dependency-only status. |
 | Mixed PRs are excluded (EC3) | State the count (2,710) and the sensitivity check: the build/CI-edit OR falls to 1.15 (95% CI 1.09–1.21). |
 | APRs have more agent-marked and fewer other follow-up commits | Descriptive only. HPRs cannot have agent-marked commits by definition. |
 
