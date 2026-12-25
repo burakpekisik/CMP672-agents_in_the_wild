@@ -81,6 +81,19 @@ Cliff's delta, for binary metrics the rate difference; 95% intervals from 10000 
 | review_comments | 0.077 [0.007, 0.130] | 0.033 [0.005, 0.059] |
 | time_to_merge_h | -0.244 [-0.387, -0.035] | 0.049 [0.011, 0.092] |
 
+## Time to merge (merged PRs, hours)
+
+`from_ready` starts at the first ready-for-review event for PRs opened as drafts. HPR reweighted = HPR median when each repository counts as often as it has merged APRs. The last column compares repository medians (at least 5 merged PRs per group).
+
+| Variant | Start | APR median | HPR median | HPR reweighted | Pooled [95% CI] | Stratified [95% CI] | Repos APR slower / faster |
+|---|---|---|---|---|---|---|---|
+| main | from_creation | 4.1 | 23.1 | 1.9 | -0.230 [-0.379, -0.018] | 0.075 [0.035, 0.120] | 199 / 127 of 326 |
+| main | from_ready | 2.1 | 19.9 | 1.6 | -0.305 [-0.486, -0.051] | 0.022 [-0.011, 0.057] | 191 / 134 of 326 |
+| without_largest_repo | from_creation | 17.9 | 23.3 | 15.0 | -0.065 [-0.123, -0.001] | 0.061 [0.028, 0.096] | 198 / 127 of 325 |
+| without_largest_repo | from_ready | 11.6 | 20.1 | 10.0 | -0.106 [-0.177, -0.033] | 0.023 [-0.012, 0.059] | 190 / 134 of 325 |
+| mixed_as_hpr | from_creation | 4.1 | 24.0 | 2.6 | -0.244 [-0.387, -0.035] | 0.049 [0.011, 0.092] | 196 / 133 of 329 |
+| mixed_as_hpr | from_ready | 2.1 | 20.9 | 2.1 | -0.316 [-0.490, -0.066] | -0.006 [-0.039, 0.029] | 180 / 148 of 329 |
+
 ## Unadjusted metrics with mixed PRs as HPRs
 
 | Metric | APR (n=22654) | HPR (n=47065) | NA APR / HPR | p (Holm) | Effect |

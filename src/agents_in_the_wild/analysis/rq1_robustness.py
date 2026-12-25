@@ -8,6 +8,8 @@ Usage: python -m agents_in_the_wild.analysis.rq1_robustness   (or: make analysis
    a repository-stratified effect that compares APRs and HPRs only within the same repository.
 3. The same analyses without the largest APR repository, and with the mixed PRs (EC3) counted as HPRs. The latter is
    an upper bound: the pilot found most, not all, mixed PRs to be human-written.
+4. Time to merge from creation and from the review anchor (first ready-for-review event of PRs opened as drafts), and
+   the HPR median when repositories are weighted by their number of merged APRs.
 
 Outputs: reports/analysis/rq1_robustness.json, rq1_robustness.md.
 """
@@ -95,6 +97,41 @@ def clustered_effects(d: pd.DataFrame, reps: int, seed: int) -> dict:
     }
 
 
+# --- merge time ---------------------------------------------------------------------------------------
+def weighted_median(v: np.ndarray, w: np.ndarray) -> float:
+    order = np.argsort(v)
+    c = np.cumsum(w[order])
+    return float(v[order][np.searchsorted(c, c[-1] / 2)])
+
+
+def merge_time(data: pd.DataFrame, anchors: pd.DataFrame, reps: int, seed: int) -> dict:
+    """Merged PRs only: time to merge from creation and from the review anchor, in hours."""
+    d = data[data["merged"].astype(bool)].merge(
+        anchors[["repo", "number", "anchor_at"]], on=["repo", "number"], how="left", validate="1:1"
+    )
+    ready = pd.to_datetime(d["merged_at"], utc=True) - pd.to_datetime(d["anchor_at"], utc=True)
+    d["from_creation"] = d["time_to_merge_h"].astype(float)
+    d["from_ready"] = ready.dt.total_seconds() / 3600
+    out: dict = {}
+    for col in ("from_creation", "from_ready"):
+        x = d[["repo", "group"]].assign(v=d[col]).dropna(subset=["v"])
+        a, h = x[x["group"] == "apr"], x[x["group"] == "hpr"]
+        weight = h["repo"].map(a.groupby("repo").size()).fillna(0) / h["repo"].map(h.groupby("repo").size())
+        g = x.groupby(["repo", "group"])["v"].agg(["median", "size"]).unstack()
+        med = g["median"][g["size"].min(axis=1, skipna=False) >= CFG["merge_time_min_n"]]
+        out[col] = {
+            "n": len(x),
+            "median_apr": float(a["v"].median()),
+            "median_hpr": float(h["v"].median()),
+            "median_hpr_apr_weighted": weighted_median(h["v"].to_numpy(), weight.to_numpy()),
+            "repos_compared": len(med),
+            "repos_apr_slower": int((med["apr"] > med["hpr"]).sum()),
+            "repos_apr_faster": int((med["apr"] < med["hpr"]).sum()),
+            **clustered_effects(x, reps, seed),
+        }
+    return out
+
+
 # --- models -------------------------------------------------------------------------------------------
 def fit(data: pd.DataFrame, response: str, slope: bool) -> dict:
     frame, info = rq1.model_frame(data, response)
@@ -179,6 +216,27 @@ def report(s: dict) -> str:
             md.append(f"| {key} | {cells[0]} | {cells[1]} |")
     md += [
         "",
+        "## Time to merge (merged PRs, hours)",
+        "",
+        "`from_ready` starts at the first ready-for-review event for PRs opened as drafts. HPR reweighted = HPR median "
+        "when each repository counts as often as it has merged APRs. The last column compares repository medians "
+        f"(at least {CFG['merge_time_min_n']} merged PRs per group).",
+        "",
+        "| Variant | Start | APR median | HPR median | HPR reweighted | Pooled [95% CI] | Stratified [95% CI] | Repos APR slower / faster |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for v, b in s["variants"].items():
+        for start, t in b["merge_time"].items():
+            cells = [
+                f"{t[k]['effect']:.3f} [{t[k]['lo']:.3f}, {t[k]['hi']:.3f}]" for k in ("pooled", "stratified")
+            ]
+            md.append(
+                f"| {v} | {start} | {t['median_apr']:.1f} | {t['median_hpr']:.1f} | "
+                f"{t['median_hpr_apr_weighted']:.1f} | {cells[0]} | {cells[1]} | "
+                f"{t['repos_apr_slower']} / {t['repos_apr_faster']} of {t['repos_compared']} |"
+            )
+    md += [
+        "",
         "## Unadjusted metrics with mixed PRs as HPRs",
         "",
         rq1.metrics_table(s["variants"]["mixed_as_hpr"]),
@@ -188,6 +246,7 @@ def report(s: dict) -> str:
 
 def main() -> None:
     df = pd.read_csv(rq1.IN, low_memory=False)
+    anchors = pd.read_csv(config.MINING_PROCESSED / "review_anchor.csv", low_memory=False)
     data = rq1.analysis_set(df)
     sets = {
         "main": data,
@@ -208,6 +267,7 @@ def main() -> None:
                 )
                 for key, _, _, col, _ in rq1.METRICS
             },
+            "merge_time": merge_time(d, anchors, CFG["bootstrap_reps"], CFG["bootstrap_seed"]),
             "models": {r: {} for r in RESPONSES},
         }
         print("clustered effects done:", v, flush=True)

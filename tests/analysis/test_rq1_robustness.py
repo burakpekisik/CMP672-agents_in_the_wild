@@ -47,6 +47,20 @@ def test_mixed_prs_join_the_hpr_group_only_in_the_variant():
     assert df.loc[0, "label"] == "mixed"
 
 
+def test_merge_time_from_ready_and_reweighting():
+    rows = [("a", "apr", 4.0)] * 3 + [("a", "hpr", 2.0)] + [("b", "apr", 9.0)] + [("b", "hpr", 8.0)] * 9
+    d = pd.DataFrame(rows, columns=["repo", "group", "time_to_merge_h"])
+    d["number"] = range(len(d))
+    d["merged"] = True
+    d["merged_at"] = "2026-03-01T10:00:00Z"
+    anchors = d[["repo", "number"]].assign(anchor_at="2026-03-01T09:00:00Z")
+    out = rob.merge_time(d, anchors, reps=20, seed=1)
+    assert out["from_creation"]["median_hpr"] == 8.0
+    assert out["from_creation"]["median_hpr_apr_weighted"] == 2.0  # repo a holds three of the four APRs
+    assert out["from_ready"]["median_apr"] == 1.0
+    assert out["from_ready"]["stratified"]["effect"] == 0.0
+
+
 def test_slope_test_is_a_boundary_mixture():
     out = rob.slope_test({"log_lik": -100.0}, {"log_lik": -100.0})
     assert out == {"chi2": 0.0, "p": 1.0}

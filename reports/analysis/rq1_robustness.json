@@ -3,6 +3,7 @@
   "params": {
     "bootstrap_reps": 10000,
     "bootstrap_seed": 672,
+    "merge_time_min_n": 5,
     "workers": 6,
     "rscript_timeout_s": 3600
   },
@@ -411,6 +412,50 @@
             "effect": 0.07466642291441766,
             "lo": 0.03522293242468069,
             "hi": 0.11964497448181274
+          }
+        }
+      },
+      "merge_time": {
+        "from_creation": {
+          "n": 59284,
+          "median_apr": 4.1305555555555555,
+          "median_hpr": 23.05875,
+          "median_hpr_apr_weighted": 1.9044444444444444,
+          "repos_compared": 326,
+          "repos_apr_slower": 199,
+          "repos_apr_faster": 127,
+          "n_repos": 424,
+          "n_repos_both": 422,
+          "pooled": {
+            "effect": -0.23013699786536818,
+            "lo": -0.3786999973843692,
+            "hi": -0.01831060555461704
+          },
+          "stratified": {
+            "effect": 0.07466642291441766,
+            "lo": 0.03522293242468069,
+            "hi": 0.11964497448181274
+          }
+        },
+        "from_ready": {
+          "n": 59284,
+          "median_apr": 2.135138888888889,
+          "median_hpr": 19.886666666666667,
+          "median_hpr_apr_weighted": 1.583611111111111,
+          "repos_compared": 326,
+          "repos_apr_slower": 191,
+          "repos_apr_faster": 134,
+          "n_repos": 424,
+          "n_repos_both": 422,
+          "pooled": {
+            "effect": -0.3046947035369313,
+            "lo": -0.486054274213848,
+            "hi": -0.05123506787144555
+          },
+          "stratified": {
+            "effect": 0.022467576027231786,
+            "lo": -0.011499656589872087,
+            "hi": 0.0571922383161197
           }
         }
       },
@@ -1586,6 +1631,50 @@
           }
         }
       },
+      "merge_time": {
+        "from_creation": {
+          "n": 52457,
+          "median_apr": 17.874444444444446,
+          "median_hpr": 23.25611111111111,
+          "median_hpr_apr_weighted": 14.971111111111112,
+          "repos_compared": 325,
+          "repos_apr_slower": 198,
+          "repos_apr_faster": 127,
+          "n_repos": 423,
+          "n_repos_both": 421,
+          "pooled": {
+            "effect": -0.06535063140911146,
+            "lo": -0.12271136237288528,
+            "hi": -0.0011586626650510422
+          },
+          "stratified": {
+            "effect": 0.06104011637066145,
+            "lo": 0.0282383906724535,
+            "hi": 0.09563851044029058
+          }
+        },
+        "from_ready": {
+          "n": 52457,
+          "median_apr": 11.554444444444444,
+          "median_hpr": 20.099722222222223,
+          "median_hpr_apr_weighted": 10.038611111111111,
+          "repos_compared": 325,
+          "repos_apr_slower": 190,
+          "repos_apr_faster": 134,
+          "n_repos": 423,
+          "n_repos_both": 421,
+          "pooled": {
+            "effect": -0.10648467719983966,
+            "lo": -0.1774067193349509,
+            "hi": -0.032586863354839485
+          },
+          "stratified": {
+            "effect": 0.023415919593038244,
+            "lo": -0.01190269604632618,
+            "hi": 0.058904802906504884
+          }
+        }
+      },
       "models": {
         "merged": {
           "slope": {
@@ -2755,6 +2844,50 @@
             "effect": 0.04917738634816915,
             "lo": 0.010998911759128151,
             "hi": 0.09156956215133889
+          }
+        }
+      },
+      "merge_time": {
+        "from_creation": {
+          "n": 61692,
+          "median_apr": 4.132777777777777,
+          "median_hpr": 23.997083333333332,
+          "median_hpr_apr_weighted": 2.582222222222222,
+          "repos_compared": 329,
+          "repos_apr_slower": 196,
+          "repos_apr_faster": 133,
+          "n_repos": 427,
+          "n_repos_both": 425,
+          "pooled": {
+            "effect": -0.24428925593025833,
+            "lo": -0.3866637020307019,
+            "hi": -0.03507911814636631
+          },
+          "stratified": {
+            "effect": 0.04917738634816915,
+            "lo": 0.010998911759128151,
+            "hi": 0.09156956215133889
+          }
+        },
+        "from_ready": {
+          "n": 61692,
+          "median_apr": 2.135138888888889,
+          "median_hpr": 20.8725,
+          "median_hpr_apr_weighted": 2.1105555555555555,
+          "repos_compared": 329,
+          "repos_apr_slower": 180,
+          "repos_apr_faster": 148,
+          "n_repos": 427,
+          "n_repos_both": 425,
+          "pooled": {
+            "effect": -0.31623365057367064,
+            "lo": -0.49033676196381176,
+            "hi": -0.06629894181039755
+          },
+          "stratified": {
+            "effect": -0.00644616021494002,
+            "lo": -0.039467811074526224,
+            "hi": 0.02850547356167018
           }
         }
       },

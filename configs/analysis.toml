@@ -19,6 +19,7 @@ exclude_repo = "github/gh-aw"      # largest APR contributor (pilot: 69.5% of th
 [robustness]                       # make analysis-rq1-robustness
 bootstrap_reps = 10000             # repository (cluster) bootstrap replicates
 bootstrap_seed = 672
+merge_time_min_n = 5               # merged PRs per group for the comparison of repository medians
 workers = 6                        # glmer fits run in parallel
 rscript_timeout_s = 3600           # random-slope fits are slower than the main models
 
