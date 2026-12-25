@@ -234,3 +234,15 @@ RQ2: population 8,623 -> 8,114 (revised 6,399 -> 5,896), target 368 -> 367; the 
 eligible dropped, 1 surplus dropped, 24 added, 9 validation rows replaced for the same coders), not redrawn. Open point:
 the repaired sample is an SRS per cell, but replacement validation rows are drawn from the added rows, not from the
 dropped rows' own strata.
+
+## Q14 - Time to merge counts draft time (2026-12-25)
+
+Issue: `time_to_merge_h` starts at PR creation, while the follow-up measures start at the review anchor (decision 7). APRs
+are opened as drafts more often than HPRs, so the measure includes more pre-review work for APRs.
+
+Effect (`reports/analysis/rq1_robustness.md`, section "Time to merge"): within repositories the APR-HPR difference is
+delta 0.075 [0.035, 0.120] from creation and 0.022 [-0.011, 0.057] from ready for review. The pooled medians are 4.1 vs.
+23.1 hours and 2.1 vs. 19.9 hours.
+
+Decision needed: keep the measure from creation and report the ready-for-review variant as a sensitivity check, or change
+the definition (needs group agreement and an ADR). The published outputs still use creation.

@@ -4,6 +4,8 @@ How do agent-authored and human-authored build/CI pull requests differ in CI out
 
 **Main finding.** Agent-authored PRs (APRs) passed CI slightly more often in the API data and merged sooner among PRs that merged. The adjusted merge odds ratio was close to one and its confidence interval included one. The adjusted last-commit CI result still favored APRs.
 
+**Read with the robustness checks.** The CI advantage is not significant in an average repository, and the shorter merge time reflects which repositories the APRs come from. The build/CI-edit difference persists after adjustment. [RQ1 robustness](rq1-robustness.md)
+
 ## Analysis set and measures
 
 The GitHub API dataset contained 78,823 candidate PR records. PR-level eligibility left 67,842 APRs and human-authored PRs (HPRs) in 440 repositories. Requiring at least three APRs and three HPRs per repository yielded **22,578 APRs and 44,363 HPRs in 424 repositories**. The analysis covers closed, non-draft build/CI PRs created between January 1 and September 30, 2026. `github/gh-aw` contributed 31.9% of the APRs. [RQ1 population and metrics](../../reports/analysis/rq1_summary.json)

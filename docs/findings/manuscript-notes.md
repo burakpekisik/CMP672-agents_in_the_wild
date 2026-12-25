@@ -20,6 +20,19 @@ The working LaTeX source is `.tmp/deliverable3/main.tex`. The Results section al
 - **Merge-time and revision patterns depend on what is measured.** Among merged PRs, the median was 4.1 hours for APRs and 23.1 for HPRs. Excluding the largest APR-contributing repository narrowed the gap to 17.9 versus 23.3 hours. Total follow-up and review-comment effects were negligible, while the agent-marked and other follow-up distributions differed in opposite directions. Use the marker split when discussing whose work was recorded. [RQ1 findings and sensitivity](rq1.md)
 - **Benchmarks cover part of the field evidence.** Technical categories accounted for 41.7% of coded revisions and 5.0% of coded rejections. Field-only reasons accounted for 69.3% of rejections. The comparison concerns whether field observations fit the DevOps-Gym categories. The 32.9% with no identifiable reason remains a separate share in the denominator. [RQ2 findings and examples](rq2.md)
 
+## Claims to revise after the robustness checks
+
+These follow from the [RQ1 robustness checks](rq1-robustness.md). The manuscript has not been changed yet.
+
+| Current claim | What the analysis supports |
+|---|---|
+| APRs pass CI more often, even after adjustment | True across all PRs (OR 1.18), but not significant in an average repository (OR 1.05, 95% CI 0.95–1.17). Report both estimates and state that the effect differs between repositories. |
+| Without `github/gh-aw`, merge odds are slightly but significantly lower for APRs | This holds only with a random intercept (OR 0.92). With a random slope it disappears (OR 1.00, 95% CI 0.88–1.13). |
+| APRs merge much sooner | The gap comes from which repositories the APRs belong to. Within repositories there is no evidence that APRs merge sooner. |
+| APRs edit build/CI files in review more often (unadjusted) | The difference persists after adjustment (OR 1.28, 95% CI 1.21–1.34) and can be added to the model table. |
+| Mixed PRs are excluded (EC3) | State the count (2,710) and the sensitivity check: the build/CI-edit OR falls to 1.15 (95% CI 1.09–1.21). |
+| APRs have more agent-marked and fewer other follow-up commits | Descriptive only. HPRs cannot have agent-marked commits by definition. |
+
 ## Threats to validity and replication
 
 | Threat | What to report |
@@ -31,7 +44,7 @@ The working LaTeX source is `.tmp/deliverable3/main.tex`. The Results section al
 
 [Study protocol](../protocol.md) · [RQ1 sensitivity report](../../reports/analysis/rq1_report.md) · [RQ2 evidence coverage](../../reports/analysis/rq2_report.md)
 
-The replication inputs include the [flattened API PR data](../../data/mining/processed/api_prs.csv.gz), [RQ2 frozen sample](../../data/analysis/rq2/rq2_sample.csv), [RQ2 evidence index](../../data/analysis/rq2/rq2_evidence_index.csv), and [final RQ2 codes](../../data/analysis/rq2/rq2_final_codes.csv). The analysis targets are `make analysis-rq1`, `make analysis-rq2-kappa`, and `make analysis-rq2-report`. The mixed-effects models use R and `lme4`. The data dictionary describes which raw caches are Git-ignored and where the reports and LaTeX tables are written. [Artifact layout](../../data/README.md) · [RQ1 LaTeX table](../../reports/analysis/table_rq1.tex) · [RQ2 LaTeX table](../../reports/analysis/table_rq2.tex)
+The replication inputs include the [flattened API PR data](../../data/mining/processed/api_prs.csv.gz), [RQ2 frozen sample](../../data/analysis/rq2/rq2_sample.csv), [RQ2 evidence index](../../data/analysis/rq2/rq2_evidence_index.csv), and [final RQ2 codes](../../data/analysis/rq2/rq2_final_codes.csv). The analysis targets are `make analysis-rq1`, `make analysis-rq1-robustness`, `make analysis-rq2-kappa`, and `make analysis-rq2-report`. The mixed-effects models use R and `lme4`. The data dictionary describes which raw caches are Git-ignored and where the reports and LaTeX tables are written. [Artifact layout](../../data/README.md) · [RQ1 LaTeX table](../../reports/analysis/table_rq1.tex) · [RQ2 LaTeX table](../../reports/analysis/table_rq2.tex)
 
 ## Conclusion and individual contributions
 

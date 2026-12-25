@@ -5,7 +5,8 @@ CI Tasks"** (CMP 672 – Research Methods in Software Engineering, Hacettepe Uni
 
 The study began with a Git feasibility pilot and continued with GitHub API collection and analysis of agent-authored
 and human-authored build/CI pull requests in Java and Go repositories.
-[Study protocol](docs/protocol.md) · [RQ1 findings](docs/findings/rq1.md) · [RQ2 findings](docs/findings/rq2.md) ·
+[Study protocol](docs/protocol.md) · [RQ1 findings](docs/findings/rq1.md) ·
+[RQ1 robustness](docs/findings/rq1-robustness.md) · [RQ2 findings](docs/findings/rq2.md) ·
 [Manuscript writing notes](docs/findings/manuscript-notes.md)
 
 ## Quickstart
